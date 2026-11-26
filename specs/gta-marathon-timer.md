@@ -15,7 +15,7 @@ para cada juego.
 | ¿Ampliar `timer.html` o empezar uno nuevo? | **Archivo nuevo**, `gta_marathon.html`, de un solo archivo como el resto de overlays. `timer.html` es un timer genérico con 3 modos; la maratón es una máquina de estados con catálogo y temas, y meterla ahí lo complicaría. **Se copian sus patrones probados** (ver §8), no su código entero. |
 | Transiciones | **Semiautomáticas.** Cuando termina la hora, la pausa empieza sola. Cuando termina la pausa, el overlay muestra «PREPARADOS» y espera a que el operador pulse para empezar el siguiente juego. |
 | Estado inicial | **Cuenta atrás hasta una hora** («EMPIEZA EN 12:34») con el lineup visible. Al llegar a cero muestra «EN BREVE» y espera a que el operador pulse para arrancar. |
-| Información en pantalla | Título de la maratón + título del juego + timer, más **siguiente juego** y **lineup completo**. |
+| Información en pantalla | Nombre de la maratón + «grand theft auto» con el icono del juego + timer (lo más grande), más **siguiente juego** y **lineup completo**. |
 | Catálogo | **Juegos principales, spin-offs y las expansiones de IV.** El operador marca cuáles entran y en qué orden. **El lineup por defecto es de GTA III a GTA VI** (6 juegos). |
 | Nombre | Largo: **«MARATÓN SAGA GTA — Desde GTA III a GTA VI»** (título + subtítulo). Corto: **«MARATÓN SAGA GTA»**, para el layout `compact`. Los dos se pueden editar. |
 | Red | **Nada se descarga.** OBS carga el archivo como `file://` y tiene que verse igual sin internet. Pricedown ya está instalada en este PC; los iconos son PNG locales. |

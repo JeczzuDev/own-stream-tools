@@ -167,7 +167,7 @@
             { id: 'vc', name: 'Vice City', shot: 'vc/Grand Theft Auto Vice City open world.jpg', cover: 'vc/Vice-city-cover.jpg', colors: [['#E876A9', 'icono'], ['#FF2F8C', 'propuesta: neón'], ['#2EC8E6', 'propuesta: cian'], ['#1382B1', 'carátula']] },
             { id: 'sa', name: 'San Andreas', shot: 'sa/Gta-sa-screen1.jpg', cover: 'sa/GTASABOX.jpg', colors: [['#2E9B3E', 'propuesta: verde Grove Street'], ['#D4A93C', 'propuesta: dorado'], ['#A96644', 'carátula'], ['#914543', 'carátula']] },
             { id: 'gta4', name: 'GTA IV', shot: 'gta4/Grand Theft Auto IV gameplay.jpg', cover: 'gta4/Grand Theft Auto IV cover.jpg', colors: [['#E08A2E', 'propuesta: ámbar'], ['#9D6448', 'carátula: sepia'], ['#6E7F8F', 'propuesta: gris acero'], ['#68243A', 'carátula']] },
-            { id: 'gta5', name: 'GTA V', shot: 'gta5/Grand Theft Auto V Los Santos.jpg', cover: 'gta5/Grand Theft Auto V.png', note: 'Icono provisional: el recorte arrastra un trozo de la «o».', colors: [['#4D791C', 'icono'], ['#6CBF3F', 'propuesta: verde vivo'], ['#3F681A', 'icono: oscuro'], ['#D1A45B', 'carátula: dorado']] },
+            { id: 'gta5', name: 'GTA V', shot: 'gta5/Grand Theft Auto V Los Santos.jpg', cover: 'gta5/Grand Theft Auto V.png', colors: [['#4D791C', 'icono'], ['#6CBF3F', 'propuesta: verde vivo'], ['#3F681A', 'icono: oscuro'], ['#D1A45B', 'carátula: dorado']] },
             { id: 'gta6', name: 'GTA VI', shot: 'gta6/Grand Theft Auto VI screenshot.png', cover: 'gta6/Grand Theft Auto VI.png', colors: [['#E240AB', 'icono: rosa'], ['#9E309D', 'icono: morado'], ['#F55F95', 'icono: rosa claro'], ['#FF8A3D', 'propuesta: naranja atardecer']] },
             { group: 'Resto del catálogo' },
             { id: 'lcs', name: 'Liberty City Stories', shot: 'lcs/GTA LCS Staunton Island screenshot.png', cover: 'lcs/Grand Theft Auto Liberty City Stories box.jpg', colors: [['#CB1F27', 'icono'], ['#458DB9', 'carátula'], ['#D3A460', 'carátula']] },
@@ -182,7 +182,11 @@
         ];
 
         const KEY = 'gta_layout_compare_v1';
-        const DEF = { view: 'full', bg: 'shot', title: 'line', blur: '3', off: '7', timerShadow: 'no', timerSize: 'm', color: {} };
+        // Defaults = the choices made on 2026-11-26 (spec §4.3).
+        const DEF = {
+            view: 'full', bg: 'shot', title: 'stack', blur: '3', off: '7', timerShadow: 'yes', timerSize: 'm',
+            color: { gta3: '#F2C230', vc: '#E876A9', sa: '#2E9B3E', gta4: '#6E7F8F', gta5: '#3F681A', gta6: '#FF8A3D', lcs: '#CB1F27', vcs: '#3C95B5', ctw: '#D35E22', tlad: '#355E75', tbogt: '#673282', gta2: '#B02B31', gta1: '#B94C3E', london69: '#244780', advance: '#00893A' },
+        };
         let ui = structuredClone(DEF);
         try { ui = Object.assign(ui, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { }
         const save = () => { try { localStorage.setItem(KEY, JSON.stringify(ui)); } catch (e) { } };

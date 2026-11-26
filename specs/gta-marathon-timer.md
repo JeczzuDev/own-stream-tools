@@ -1,6 +1,6 @@
 # Spec — Timer de maratón GTA (`gta_marathon.html`)
 
-Estado: **fase 1 en curso, falta elegir la composición y los colores** · 2026-11-26
+Estado: **diseño cerrado; siguiente paso, implementar (fase 1c en adelante)** · 2026-11-26
 
 Overlay de OBS para la **«MARATÓN SAGA GTA — Desde GTA III a GTA VI»**: **1 hora por juego**,
 **5 minutos de pausa** entre juegos, una cuenta atrás antes del inicio y un estilo visual distinto
@@ -117,9 +117,18 @@ y por **el color de la sombra**, no por la fuente. Las fuentes por juego quedan 
   City», «San Andreas», «IV», la «V» con la cinta, el «VI»…). Va a altura fija y es una imagen, no texto.
 - **El timer es el protagonista:** en Pricedown, blanco con contorno negro, bastante más grande que el
   título. Pricedown es además la fuente del reloj y el dinero en el HUD de III a V.
-- Las opciones que siguen abiertas (texto en una línea o apilado, dureza y desplazamiento de la sombra,
-  sombra de color también en el timer, tamaño del timer, color de cada juego) se eligen en
-  [`references/gta/compare-layout.html`](../references/gta/compare-layout.html).
+- **Elegido el 2026-11-26** en [`references/gta/compare-layout.html`](../references/gta/compare-layout.html),
+  que ya abre con estos valores:
+
+  | Opción | Valor |
+  |---|---|
+  | «grand theft auto» | **Apilado** en tres líneas, como el logo |
+  | Sombra | **Media**: desplazamiento 7 px y desenfoque 3 px (a 1080p, en la vista `full`; escala con el texto) |
+  | Sombra de color en el timer | **Sí**, la misma sombra, 1,6 veces más desplazada |
+  | Timer | **Grande**: 300 px a 1080p en `full` y 150 px en `compact` |
+
+  Tamaños de referencia a 1080p: en `full`, «grand theft auto» a 92 px, icono de 270 px de alto y
+  nombre de la maratón a 34 px; en `compact`, 40 px, 118 px y 18 px.
 
 ### 4.2 Iconos
 
@@ -128,40 +137,50 @@ y por **el color de la sombra**, no por la fuente. Las fuentes por juego quedan 
   Cada juego tiene su receta, porque cada logo está construido de forma distinta (capas separadas, piezas
   por posición, recorte o separación por color). Detalle en
   [SOURCES.md](../references/gta/SOURCES.md).
-- **Calidad actual:** limpios III, VC, SA, IV, VI, LCS, CTW y Advance (y GTA 1, GTA 2 y London, cuyo logo
-  ya es solo icono). **V es provisional** hasta bajar a mano el emblema SVG de Fandom. VCS, TLAD y TBoGT
-  salen de PNG pequeños, pero sirven.
+- **Calidad actual:** limpios III, VC, SA, IV, V (emblema de Fandom que aportaste en `.webp`), VI, LCS,
+  VCS (SVG por capas), CTW y Advance, además de GTA 1, GTA 2 y London, cuyo logo ya es solo icono.
+  TLAD y TBoGT salen de PNG pequeños, pero sirven.
 - **Cómo llegan al overlay:** como `<img>` con ruta relativa (`icons/<id>.png`), que funciona en `file://`.
   Son marcas registradas de Rockstar: se usan para identificar el juego que se está jugando y **no se
   suben al repo**.
 
 ### 4.3 Colores
 
-Los candidatos de cada juego están en el comparador: unos medidos del icono o de la carátula y otros
-propuestos (los iconos de III, SA e IV son en blanco y negro, así que para esos juegos son propuestas).
+**Elegidos el 2026-11-26.** Color de la sombra de «grand theft auto» y del timer, y acento del juego en
+los chips del lineup y las barras:
 
-| id | Primer candidato | Origen |
+| id | Color | Origen |
 |---|---|---|
-| `gta3` | `#F2C230` amarillo taxi | propuesta |
+| `gta3` | `#F2C230` amarillo taxi de Liberty City | propuesta |
 | `vc` | `#E876A9` rosa | icono |
 | `sa` | `#2E9B3E` verde Grove Street | propuesta |
-| `gta4` | `#E08A2E` ámbar | propuesta |
-| `gta5` | `#4D791C` verde | icono |
-| `gta6` | `#E240AB` rosa | icono |
+| `gta4` | `#6E7F8F` gris acero | propuesta |
+| `gta5` | `#3F681A` verde oscuro | icono |
+| `gta6` | `#FF8A3D` naranja atardecer | propuesta |
+| `lcs` | `#CB1F27` rojo | icono |
+| `vcs` | `#3C95B5` azul | carátula |
+| `ctw` | `#D35E22` naranja | icono |
+| `tlad` | `#355E75` azul petróleo | carátula |
+| `tbogt` | `#673282` morado | carátula |
+| `gta2` | `#B02B31` rojo | icono |
+| `gta1` | `#B94C3E` rojo teja | carátula |
+| `london69` | `#244780` azul | icono |
+| `advance` | `#00893A` verde | icono |
 
-El color del juego también se usará como acento en los chips del lineup y en las barras.
+Los colores se pueden retocar desde el panel (§6). Ojo con `gta5`: el verde oscuro se distingue poco
+sobre escenas oscuras; si en directo se pierde, la alternativa es `#4D791C`, el verde del icono.
 
 ### 4.4 Modelo de datos de un tema
 
 ```js
 theme: {
   icon: 'icons/gta6.png',          // imagen, a la derecha de «grand theft auto»
-  color: '#E240AB',                // sombra de «grand theft auto» + acento del lineup
+  color: '#FF8A3D',                // sombra de «grand theft auto» y del timer + acento del lineup
 }
 // Común a todos los juegos (elegido en compare-layout.html):
 look: {
-  title: { layout: 'line'|'stack', shadow: { blur, offset } },
-  timer: { size, colorShadow: true|false },
+  title: { layout: 'stack', shadow: { blur: 3, offset: 7 } },     // 'line' | 'stack'
+  timer: { size: 300, colorShadow: true },
 }
 ```
 
@@ -275,7 +294,7 @@ a mano.
 | Fase | Entregable | Puerta para pasar a la siguiente |
 |---|---|---|
 | **1a. Referencias y fuentes** ✅ hecho | Carátulas y capturas en `references/gta/`, comparador `compare-fonts.html`, `tools/embed-fonts.mjs` | Decidido: solo Pricedown |
-| **1b. Iconos y composición** ✅ hecho, falta tu elección | Logos oficiales, `tools/extract-gta-icons.mjs` → `icons/`, comparador `compare-layout.html` | **Tú eliges** la disposición, la sombra y el color de cada juego. Bajar a mano el emblema de V. |
+| **1b. Iconos y composición** ✅ hecho | Logos oficiales, `tools/extract-gta-icons.mjs` → `icons/`, comparador `compare-layout.html` | ✅ Disposición, sombra y colores elegidos (§4) |
 | **1c. Laboratorio de temas** | `?demo=themes` en el propio overlay: todos los juegos con lo elegido | Visto bueno final sobre el overlay real |
 | **2. Núcleo** | Máquina de estados + `resolve()` + transporte + persistencia, con tema neutral | Prueba con duraciones cortas (sesión de 1 min, pausa de 20 s): refrescar en cada fase retoma bien |
 | **3. Lineup y layouts** | Editor de catálogo, chips, `full`/`compact`, «A continuación» | Recorrido completo de 3 juegos con duraciones cortas |
@@ -301,11 +320,8 @@ a mano.
 
 ## 11. Preguntas abiertas
 
-1. **Composición y colores:** elegir en `references/gta/compare-layout.html` (bloquea la fase 1c).
-2. **Icono de GTA V:** bajar a mano el emblema SVG de Fandom (enlace en SOURCES.md); el actual es
-   provisional.
-3. **Posición del `compact`:** centro del borde derecho para empezar; se ajusta probando cada juego.
-4. **Fuera de la v1:** controlar la maratón desde `own_stream_portal` (botones en el móvil). Hace falta
+1. **Posición del `compact`:** centro del borde derecho para empezar; se ajusta probando cada juego.
+2. **Fuera de la v1:** controlar la maratón desde `own_stream_portal` (botones en el móvil). Hace falta
    un canal deck → overlay; por ejemplo, que el overlay consulte el servidor del deck en `localhost:8420`.
 
 ### Resueltas el 2026-11-26
@@ -315,3 +331,5 @@ a mano.
 - Alcance: el lineup por defecto es de GTA III a GTA VI.
 - Tipografía: solo Pricedown. Se descartan las fuentes distintas por juego; la identidad la dan el
   icono oficial y la sombra de color de «grand theft auto». El timer pasa a ser lo más grande.
+- Composición y colores: elegidos en `compare-layout.html` (§4.1 y §4.3).
+- Icono de GTA V: el emblema de Fandom, que aportaste en `.webp`.

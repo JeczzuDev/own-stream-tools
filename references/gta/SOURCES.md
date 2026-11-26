@@ -129,13 +129,15 @@ suben al repo.
 | `logos/gta5__GTA V Logo Transparent.png` | 341x300 | sin indicar | [gta.wiki](https://gta.wiki/w/File:GTA_V_Logo_Transparent.png) |
 | `logos/gta5__PMR gta v logo.png` | 64x48 | sin indicar | [gta.wiki](https://gta.wiki/w/File:PMR_gta_v_logo.png) |
 
-**GTA V, pendiente de descarga manual.** El emblema limpio («V» con la cinta «FIVE», sin texto) solo está en
-la wiki de Fandom, que bloquea las descargas automáticas con un control de Cloudflare. Hay que bajarlo
-desde el navegador:
-[gta.fandom.com/wiki/File:Grand_Theft_Auto_V_Emblem.svg](https://gta.fandom.com/wiki/File:Grand_Theft_Auto_V_Emblem.svg)
-(botón de descarga / «Original file»), y guardarlo como `logos/gta5__Grand Theft Auto V Emblem.svg`.
-`extract-gta-icons.mjs` lo usa automáticamente en cuanto existe. Mientras tanto, `icons/gta5.png` es un
-recorte provisional del PNG de gta.wiki, que arrastra un trozo de la «o» de «auto».
+**GTA V: emblema aportado a mano.** El emblema limpio («V» con la cinta «FIVE», sin texto) solo está en
+la wiki de Fandom, que bloquea las descargas automáticas con un control de Cloudflare. Se bajó desde el
+navegador ([gta.fandom.com/wiki/File:Grand_Theft_Auto_V_Emblem.svg](https://gta.fandom.com/wiki/File:Grand_Theft_Auto_V_Emblem.svg))
+y está guardado como `logos/gta5__Grand_Theft_Auto_V_Emblem.webp` (1000×848, transparente). Si falta,
+`extract-gta-icons.mjs` vuelve al recorte provisional del PNG de gta.wiki.
+
+**Vice City Stories** sale del SVG de Commons (`vcs__GTA Vice City Stories Logo.svg`), quitando los dos
+trazados de «grand theft auto». El PNG cortado por color perdía el relleno blanco donde el subtítulo se
+monta sobre «auto».
 
 ## Comparador de composición
 

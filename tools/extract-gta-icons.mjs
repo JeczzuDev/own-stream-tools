@@ -17,7 +17,11 @@
  *           `keepFrom: [left, top]` keeps only the shapes whose left and top edges
  *           are at or past those fractions of the logo (the mark sits below/right
  *           of the wordmark)
- *   raster  a PNG/JPG source
+ *           `dropPaths` removes the Nth <path> tags (source order, 0-based) from the
+ *           file before rendering — the only way to reach shapes that live in <defs>
+ *           and are drawn through <use>
+ *   raster  a PNG/JPG/WebP source
+ *   fallback  recipe to use while the main source file is missing
  *   crop    [x0, y0, x1, y1] as fractions of the rendered logo
  *   key     keep only pixels of one colour family ('pink' | 'red'); `keyAbove`
  *           limits the keying to the rows above that fraction, where the mark
@@ -38,16 +42,17 @@ const RECIPES = {
     vc: { svg: 'vc__Grand Theft Auto Vice City logo.svg', hide: [1, 2, 3] },
     sa: { svg: 'sa__Grand Theft Auto San Andreas logo.svg', keepFrom: [0, 0.62] },
     gta4: { svg: 'gta4__GTA IV logo.svg', keepFrom: [0.565, 0.6] },
-    // The clean source is Fandom's emblem SVG, which sits behind a Cloudflare check and has
-    // to be saved by hand (see SOURCES.md). Until then: a crop of gta.wiki's PNG, which
-    // still carries a sliver of the "o" of "auto".
+    // Fandom's emblem (already without the wordmark) sits behind a Cloudflare check and is
+    // saved by hand (see SOURCES.md). Without it: a crop of gta.wiki's PNG, which still
+    // carries a sliver of the "o" of "auto".
     gta5: {
-        svg: 'gta5__Grand Theft Auto V Emblem.svg',
+        raster: 'gta5__Grand_Theft_Auto_V_Emblem.webp',
         fallback: { raster: 'gta5__GTA V Logo Transparent.png', crop: [0.56, 0.47, 1, 1], provisional: true },
     },
     gta6: { svg: 'gta6__Grand Theft Auto VI logo (with gradient).svg', hide: [5, 6, 7, 8] },
     lcs: { svg: 'lcs__Grand Theft Auto Liberty City Stories logo.svg', keep: [44, 45] },
-    vcs: { raster: 'vcs__Grand Theft Auto Vice City Stories (VCS) logo.png', crop: [0, 0.66, 1, 1], key: 'pink', keyAbove: 0.84 },
+    // Paths: 0 wordmark outline, 1 wordmark fill, 2 script shadow, 3 script pink, 4 script fill.
+    vcs: { svg: 'vcs__GTA Vice City Stories Logo.svg', dropPaths: [0, 1] },
     ctw: { svg: 'ctw__Grand Theft Auto Chinatown Wars logo.svg', keepFrom: [0, 0.62] },
     tlad: { raster: 'tlad__Grand Theft Auto The Lost and Damned Logo.png', key: 'red' },
     tbogt: { raster: 'tbogt__Grand Theft Auto The Ballad of Gay Tony logo.png', crop: [0, 0.705, 1, 1] },
@@ -69,7 +74,11 @@ for (const id of ids) {
     if (r.fallback && !(await exists(r.svg || r.raster))) r = r.fallback;
     let pngDataUrl;
     if (r.svg) {
-        const svg = (await fs.readFile(path.join(SRC, r.svg), 'utf8')).replace(/<\?xml[^>]*>|<!DOCTYPE[^>]*>/g, '');
+        let svg = (await fs.readFile(path.join(SRC, r.svg), 'utf8')).replace(/<\?xml[^>]*>|<!DOCTYPE[^>]*>/g, '');
+        if (r.dropPaths) {
+            let n = -1;
+            svg = svg.replace(/<path\b[^>]*?(?:\/>|>[\s\S]*?<\/path>)/g, (m) => (r.dropPaths.includes(++n) ? '' : m));
+        }
         await page.setContent(`<body style="margin:0;background:transparent">${svg}</body>`);
         await page.evaluate(({ r, W }) => {
             const s = document.querySelector('svg');
@@ -97,7 +106,7 @@ for (const id of ids) {
         const buf = await (await page.$('svg')).screenshot({ omitBackground: true });
         pngDataUrl = 'data:image/png;base64,' + buf.toString('base64');
     } else {
-        const ext = path.extname(r.raster).toLowerCase() === '.png' ? 'png' : 'jpeg';
+        const ext = { '.png': 'png', '.webp': 'webp' }[path.extname(r.raster).toLowerCase()] || 'jpeg';
         pngDataUrl = `data:image/${ext};base64,` + (await fs.readFile(path.join(SRC, r.raster))).toString('base64');
         await page.setContent('<body></body>');
     }

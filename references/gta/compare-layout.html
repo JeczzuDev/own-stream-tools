@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<!--
+  Comparador de composición — Maratón Saga GTA
+  Página de trabajo local (no es un overlay). Se abre con doble clic.
+
+  «grand theft auto» siempre en Pricedown (contorno negro + sombra del color del juego),
+  el icono oficial del juego a su derecha y el timer como protagonista.
+
+  Necesita, junto a este archivo (no van al repo, ver SOURCES.md):
+    icons/<juego>.png     generados con:  node tools/extract-gta-icons.mjs
+    <juego>/*.jpg|png     capturas de referencia para el fondo
+  y Pricedown instalada en Windows (la del logo; ya lo está en este PC).
+-->
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Composición GTA · comparador</title>
+    <style>
+        :root {
+            --bg: #0c0d14;
+            --card: #151724;
+            --line: #2a2d44;
+            --ink: #e9ebf5;
+            --mute: #8d93b5;
+            --pick: #4ee08a;
+            --warn: #ffb020;
+            --gta: 'Pricedown', 'Pricedown Bl', Impact, sans-serif;
+        }
+
+        * { box-sizing: border-box; }
+
+        body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 'Segoe UI', system-ui, sans-serif; }
+
+        header {
+            position: sticky; top: 0; z-index: 5;
+            background: rgba(12, 13, 20, .95); backdrop-filter: blur(6px);
+            border-bottom: 1px solid var(--line);
+            padding: 10px 20px; display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center;
+        }
+
+        header h1 { font-size: 16px; margin: 0; }
+        .seg { display: inline-flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+        .seg > span { color: var(--mute); margin-right: 2px; }
+
+        button {
+            font: inherit; color: var(--ink); background: #23263d;
+            border: 1px solid #3a3e61; border-radius: 7px; padding: 4px 9px; cursor: pointer;
+        }
+
+        button.on { background: #3d49b8; border-color: #6b78ff; }
+
+        main { max-width: 1400px; margin: 0 auto; padding: 16px 20px 60px; }
+        .intro { color: var(--mute); max-width: 960px; }
+        .intro b { color: var(--ink); }
+        h2.group { margin: 30px 0 4px; font-size: 13px; letter-spacing: .1em; text-transform: uppercase; color: var(--mute); }
+
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(560px, 1fr)); gap: 16px; margin-top: 12px; }
+        .game { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+        .game-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+        .game-head h3 { margin: 0; font-size: 16px; }
+        .game-head .note { color: var(--warn); font-size: 12px; }
+
+        /* 16:9 frame: the composition is laid out in real 1920x1080 pixels, then scaled */
+        .frame { position: relative; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 8px; background: #101220 center/cover no-repeat; }
+        .frame::before { content: ''; position: absolute; inset: 0; background: var(--dim, transparent); }
+        .canvas { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; transform: scale(var(--s, .3)); }
+
+        .block { position: absolute; display: flex; flex-direction: column; align-items: center; }
+        .full .block { left: 50%; top: 50%; transform: translate(-50%, -50%); gap: 10px; }
+        .compact .block { right: 56px; top: 50%; transform: translateY(-50%); gap: 4px; align-items: flex-end; }
+
+        .series { font-family: 'Segoe UI', sans-serif; font-weight: 800; letter-spacing: .14em; color: #fff; text-shadow: 0 3px 8px rgba(0, 0, 0, .7); }
+        .titlerow { display: flex; align-items: center; }
+        .gta {
+            font-family: var(--gta); color: #fff; line-height: .82; white-space: nowrap;
+            -webkit-text-stroke: var(--stroke) #000; paint-order: stroke fill;
+            text-shadow: var(--tshadow);
+        }
+
+        .gta.stack { display: flex; flex-direction: column; }
+        .gta.stack span:nth-child(2) { padding-left: .55em; }
+        .icon { display: block; object-fit: contain; }
+
+        .timer {
+            font-family: var(--gta); color: #fff; line-height: .9; white-space: nowrap;
+            -webkit-text-stroke: var(--tstroke) #000; paint-order: stroke fill;
+            text-shadow: var(--timershadow);
+        }
+
+        .timer .d { display: inline-block; width: .56em; text-align: center; }
+
+        .swatches { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+        .sw { display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px 3px 3px; border-radius: 999px; background: #1d2033; border: 2px solid transparent; font-size: 12px; color: var(--mute); }
+        .sw i { width: 22px; height: 22px; border-radius: 50%; display: block; border: 1px solid rgba(255, 255, 255, .25); }
+        .sw.on { border-color: var(--pick); color: var(--ink); }
+        .sw input { width: 82px; font: 12px Consolas, monospace; background: #0b0c14; color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 3px 5px; }
+
+        #summary { margin-top: 30px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
+        #summary textarea { width: 100%; min-height: 220px; background: #0b0c14; color: var(--ink); border: 1px solid var(--line); border-radius: 8px; font: 12px/1.5 Consolas, monospace; padding: 10px; }
+        .row { display: flex; justify-content: space-between; align-items: center; gap: 10px; color: var(--mute); }
+
+        @media (max-width: 640px) { .grid { grid-template-columns: 1fr; } }
+    </style>
+</head>
+
+<body>
+    <header>
+        <h1>Composición · Maratón Saga GTA</h1>
+        <div class="seg" data-seg="view"><span>Vista</span>
+            <button data-v="full">Pausa / espera (centrado)</button>
+            <button data-v="compact">Jugando (borde derecho)</button>
+        </div>
+        <div class="seg" data-seg="bg"><span>Fondo</span>
+            <button data-v="shot">Captura</button>
+            <button data-v="dark">Oscuro</button>
+            <button data-v="cover">Carátula</button>
+        </div>
+        <div class="seg" data-seg="title"><span>«grand theft auto»</span>
+            <button data-v="line">En una línea</button>
+            <button data-v="stack">Apilado, como el logo</button>
+        </div>
+        <div class="seg" data-seg="blur"><span>Sombra</span>
+            <button data-v="0">Dura</button>
+            <button data-v="3">Media</button>
+            <button data-v="7">Suave</button>
+        </div>
+        <div class="seg" data-seg="off"><span>Desplaz.</span>
+            <button data-v="4">4</button>
+            <button data-v="7">7</button>
+            <button data-v="11">11</button>
+        </div>
+        <div class="seg" data-seg="timerShadow"><span>Sombra de color en el timer</span>
+            <button data-v="no">No</button>
+            <button data-v="yes">Sí</button>
+        </div>
+        <div class="seg" data-seg="timerSize"><span>Timer</span>
+            <button data-v="m">Grande</button>
+            <button data-v="l">Muy grande</button>
+        </div>
+    </header>
+
+    <main>
+        <p class="intro">
+            Cada recuadro es un fotograma <b>1920×1080 a escala</b>, así que los tamaños son los reales del directo.
+            «grand theft auto» va siempre en Pricedown con contorno negro y <b>sombra del color del juego</b>;
+            a su derecha, <b>el icono oficial</b> (sin el texto); debajo, el timer.
+            Elige con la barra de arriba la disposición y la sombra (son comunes a todos), y <b>en cada juego el color</b>
+            haciendo clic en una muestra o escribiendo un hex. Las muestras marcadas «icono» o «carátula» salen
+            medidas de esas imágenes; «propuesta» son mías. Al final tienes el resumen para pegármelo.
+        </p>
+        <div id="games"></div>
+
+        <section id="summary">
+            <div class="row"><span>Tus elecciones</span><span><button id="copy">Copiar</button> <button id="clear">Restablecer</button></span></div>
+            <textarea id="out" readonly></textarea>
+        </section>
+    </main>
+
+    <script>
+        'use strict';
+        // [hex, origen]
+        const GAMES = [
+            { group: 'Lineup por defecto · de GTA III a GTA VI' },
+            { id: 'gta3', name: 'GTA III', shot: 'gta3/Gta3-pc-walking.jpeg', cover: 'gta3/GTA3boxcover.jpg', colors: [['#F2C230', 'propuesta: taxi de Liberty City'], ['#B62221', 'carátula'], ['#EC1757', 'oculto en el SVG del logo'], ['#5C8FC6', 'propuesta']] },
+            { id: 'vc', name: 'Vice City', shot: 'vc/Grand Theft Auto Vice City open world.jpg', cover: 'vc/Vice-city-cover.jpg', colors: [['#E876A9', 'icono'], ['#FF2F8C', 'propuesta: neón'], ['#2EC8E6', 'propuesta: cian'], ['#1382B1', 'carátula']] },
+            { id: 'sa', name: 'San Andreas', shot: 'sa/Gta-sa-screen1.jpg', cover: 'sa/GTASABOX.jpg', colors: [['#2E9B3E', 'propuesta: verde Grove Street'], ['#D4A93C', 'propuesta: dorado'], ['#A96644', 'carátula'], ['#914543', 'carátula']] },
+            { id: 'gta4', name: 'GTA IV', shot: 'gta4/Grand Theft Auto IV gameplay.jpg', cover: 'gta4/Grand Theft Auto IV cover.jpg', colors: [['#E08A2E', 'propuesta: ámbar'], ['#9D6448', 'carátula: sepia'], ['#6E7F8F', 'propuesta: gris acero'], ['#68243A', 'carátula']] },
+            { id: 'gta5', name: 'GTA V', shot: 'gta5/Grand Theft Auto V Los Santos.jpg', cover: 'gta5/Grand Theft Auto V.png', note: 'Icono provisional: el recorte arrastra un trozo de la «o».', colors: [['#4D791C', 'icono'], ['#6CBF3F', 'propuesta: verde vivo'], ['#3F681A', 'icono: oscuro'], ['#D1A45B', 'carátula: dorado']] },
+            { id: 'gta6', name: 'GTA VI', shot: 'gta6/Grand Theft Auto VI screenshot.png', cover: 'gta6/Grand Theft Auto VI.png', colors: [['#E240AB', 'icono: rosa'], ['#9E309D', 'icono: morado'], ['#F55F95', 'icono: rosa claro'], ['#FF8A3D', 'propuesta: naranja atardecer']] },
+            { group: 'Resto del catálogo' },
+            { id: 'lcs', name: 'Liberty City Stories', shot: 'lcs/GTA LCS Staunton Island screenshot.png', cover: 'lcs/Grand Theft Auto Liberty City Stories box.jpg', colors: [['#CB1F27', 'icono'], ['#458DB9', 'carátula'], ['#D3A460', 'carátula']] },
+            { id: 'vcs', name: 'Vice City Stories', cover: 'vcs/GTA Vice City Stories PSP boxart.jpg', colors: [['#E876A9', 'icono'], ['#3C95B5', 'carátula'], ['#AC383C', 'carátula']] },
+            { id: 'ctw', name: 'Chinatown Wars', shot: 'ctw/Chinatown Wars Cognoscenti 1.jpg', cover: 'ctw/ChinatownWars.jpg', colors: [['#D53125', 'icono: rojo'], ['#BA701C', 'icono: ocre'], ['#D35E22', 'icono: naranja']] },
+            { id: 'tlad', name: 'The Lost and Damned', cover: 'tlad/Grand Theft Auto IV coverart.jpg', colors: [['#A0141B', 'icono'], ['#F2C17D', 'carátula'], ['#355E75', 'carátula']] },
+            { id: 'tbogt', name: 'The Ballad of Gay Tony', cover: 'tbogt/The Ballad of Gay Tony cover.jpg', colors: [['#932A50', 'carátula'], ['#3D94A8', 'icono: cian'], ['#B9AB41', 'icono: amarillo'], ['#673282', 'carátula: morado']] },
+            { id: 'gta2', name: 'GTA 2', shot: 'gta2/GTA2 PC in-game screenshot.jpg', cover: 'gta2/GTA2 Box art.jpg', colors: [['#B02B31', 'icono'], ['#354E7B', 'carátula'], ['#D7C95E', 'carátula']] },
+            { id: 'gta1', name: 'Grand Theft Auto', shot: 'gta1/GTA1 PC in-game screenshot.png', cover: 'gta1/GTA - Box Front.jpg', colors: [['#DBA42D', 'carátula'], ['#4180AA', 'carátula'], ['#B94C3E', 'carátula']] },
+            { id: 'london69', name: 'London 1969', cover: 'london69/Grand Theft Auto London 1969.jpg', colors: [['#E21129', 'icono'], ['#244780', 'icono']] },
+            { id: 'advance', name: 'GTA Advance', shot: 'advance/Grand Theft Auto Advance (title screen).png', colors: [['#00893A', 'icono']] },
+        ];
+
+        const KEY = 'gta_layout_compare_v1';
+        const DEF = { view: 'full', bg: 'shot', title: 'line', blur: '3', off: '7', timerShadow: 'no', timerSize: 'm', color: {} };
+        let ui = structuredClone(DEF);
+        try { ui = Object.assign(ui, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { }
+        const save = () => { try { localStorage.setItem(KEY, JSON.stringify(ui)); } catch (e) { } };
+
+        const esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+        const url = (p) => p ? `url('${encodeURI(p)}')` : 'none';  // single quotes: it goes inside style="…"
+        const colorOf = (g) => ui.color[g.id] || g.colors[0][0];
+        const digits = (t) => [...t].map((ch) => /\d/.test(ch) ? `<span class="d">${ch}</span>` : ch).join('');
+
+        // Sizes in real 1920x1080 pixels.
+        function sizes() {
+            const full = ui.view === 'full', line = ui.title === 'line', big = ui.timerSize === 'l';
+            if (full) return { series: 34, gta: line ? 104 : 92, icon: line ? 150 : 270, timer: big ? 380 : 300, stroke: 9, tstroke: 14 };
+            return { series: 18, gta: line ? 50 : 40, icon: line ? 74 : 118, timer: big ? 190 : 150, stroke: 5, tstroke: 8 };
+        }
+
+        function frame(g) {
+            const S = sizes(), col = colorOf(g), off = +ui.off, blur = +ui.blur;
+            const k = ui.view === 'full' ? 1 : .55;           // shadow scales with the text
+            const sh = `${(off * k).toFixed(1)}px ${(off * k).toFixed(1)}px ${(blur * k).toFixed(1)}px ${col}`;
+            const bg = ui.bg === 'shot' ? url(g.shot || g.cover) : ui.bg === 'cover' ? url(g.cover) : 'none';
+            const gta = ui.title === 'line' ? 'grand theft auto'
+                : '<span>grand</span><span>theft</span><span>auto</span>';
+            return `<div class="frame ${ui.view}" style="background-image:${bg};--dim:${ui.bg === 'dark' ? 'transparent' : 'rgba(0,0,0,.18)'}">` +
+                `<div class="canvas"><div class="block" style="--stroke:${S.stroke}px;--tstroke:${S.tstroke}px;--tshadow:${sh};` +
+                `--timershadow:${ui.timerShadow === 'yes' ? sh.replace(/([\d.]+)px ([\d.]+)px/, (m, a, b) => `${a * 1.6}px ${b * 1.6}px`) : '0 6px 14px rgba(0,0,0,.55)'}">` +
+                `<div class="series" style="font-size:${S.series}px">MARATÓN SAGA GTA</div>` +
+                `<div class="titlerow" style="gap:${Math.round(S.gta * .3)}px">` +
+                `<div class="gta ${ui.title === 'stack' ? 'stack' : ''}" style="font-size:${S.gta}px">${gta}</div>` +
+                `<img class="icon" src="${encodeURI('icons/' + g.id + '.png')}" alt="" style="height:${S.icon}px;max-width:${S.icon * 2.6}px"></div>` +
+                `<div class="timer" style="font-size:${S.timer}px">${digits('59:59')}</div>` +
+                `</div></div></div>`;
+        }
+
+        function render() {
+            let html = '', open = false;
+            for (const g of GAMES) {
+                if (g.group) { if (open) html += '</div>'; html += `<h2 class="group">${esc(g.group)}</h2><div class="grid">`; open = true; continue; }
+                const col = colorOf(g);
+                html += `<article class="game"><div class="game-head"><h3>${esc(g.name)}</h3>${g.note ? `<span class="note">${esc(g.note)}</span>` : ''}</div>` +
+                    frame(g) + `<div class="swatches">` +
+                    g.colors.map(([hex, why]) => `<button class="sw${col.toUpperCase() === hex.toUpperCase() ? ' on' : ''}" data-g="${g.id}" data-c="${hex}"><i style="background:${hex}"></i>${hex} · ${esc(why)}</button>`).join('') +
+                    `<span class="sw${g.colors.some(([h]) => h.toUpperCase() === col.toUpperCase()) ? '' : ' on'}"><i style="background:${col}"></i><input data-hex="${g.id}" value="${col}" maxlength="7" aria-label="Color propio para ${esc(g.name)}"></span>` +
+                    `</div></article>`;
+            }
+            if (open) html += '</div>';
+            document.getElementById('games').innerHTML = html;
+            document.querySelectorAll('[data-seg]').forEach((seg) => seg.querySelectorAll('button').forEach((b) =>
+                b.classList.toggle('on', ui[seg.dataset.seg] === b.dataset.v)));
+            fit(); summary();
+        }
+
+        // Scale each 1920x1080 canvas to its frame's width.
+        function fit() { document.querySelectorAll('.frame').forEach((f) => f.style.setProperty('--s', f.clientWidth / 1920)); }
+        window.addEventListener('resize', fit);
+
+        function summary() {
+            const L = { view: { full: 'centrado', compact: 'borde derecho' }, title: { line: 'en una línea', stack: 'apilado' }, blur: { 0: 'dura', 3: 'media', 7: 'suave' }, timerSize: { m: 'grande', l: 'muy grande' } };
+            const lines = [
+                `«grand theft auto»: ${L.title[ui.title]}`,
+                `Sombra: ${L.blur[ui.blur]}, desplazamiento ${ui.off}px`,
+                `Sombra de color en el timer: ${ui.timerShadow === 'yes' ? 'sí' : 'no'}`,
+                `Timer: ${L.timerSize[ui.timerSize]}`,
+                '',
+            ];
+            for (const g of GAMES) {
+                if (g.group) continue;
+                const col = colorOf(g), hit = g.colors.find(([h]) => h.toUpperCase() === col.toUpperCase());
+                lines.push(`${g.name}: ${col}${hit ? ` (${hit[1]})` : ' (propio)'}`);
+            }
+            document.getElementById('out').value = lines.join('\n');
+        }
+
+        document.addEventListener('click', (e) => {
+            const sw = e.target.closest('button.sw');
+            if (sw) { ui.color[sw.dataset.g] = sw.dataset.c; save(); render(); return; }
+            const b = e.target.closest('[data-seg] button');
+            if (b) { ui[b.parentElement.dataset.seg] = b.dataset.v; save(); render(); }
+        });
+        document.addEventListener('change', (e) => {
+            const id = e.target.dataset && e.target.dataset.hex;
+            if (!id) return;
+            let v = e.target.value.trim(); if (v[0] !== '#') v = '#' + v;
+            if (/^#[0-9a-f]{6}$/i.test(v)) { ui.color[id] = v.toUpperCase(); save(); }
+            render();
+        });
+        document.getElementById('copy').onclick = async () => {
+            const t = document.getElementById('out');
+            try { await navigator.clipboard.writeText(t.value); } catch (e) { t.select(); document.execCommand('copy'); }
+        };
+        document.getElementById('clear').onclick = () => { ui = structuredClone(DEF); save(); render(); };
+
+        render();
+        document.fonts.load('100px Pricedown').then(fit);
+    </script>
+</body>
+
+</html>

@@ -93,3 +93,52 @@ real es la que figura abajo, sacada del aviso de copyright que trae cada archivo
 | `google/rye/Rye-Regular.ttf` | SIL OFL 1.1 | [github.com/google/fonts](https://raw.githubusercontent.com/google/fonts/main/ofl/rye/Rye-Regular.ttf) |
 | `google/ultra/Ultra-Regular.ttf` | Apache 2.0 | [github.com/google/fonts](https://raw.githubusercontent.com/google/fonts/main/apache/ultra/Ultra-Regular.ttf) |
 | `google/dmserifdisplay/DMSerifDisplay-Regular.ttf` | SIL OFL 1.1 | [github.com/google/fonts](https://raw.githubusercontent.com/google/fonts/main/ofl/dmserifdisplay/DMSerifDisplay-Regular.ttf) |
+
+## Logos oficiales e iconos de cada juego
+
+Los logos completos están en `logos/`. Los iconos sin «grand theft auto», que usa el overlay, están en
+`icons/<juego>.png` y se generan con:
+
+    node tools/extract-gta-icons.mjs            # todos
+    node tools/extract-gta-icons.mjs vc gta6    # algunos
+
+Commons los publica como «dominio público» porque son logos de texto, pero **siguen siendo marcas
+registradas de Rockstar**: se usan en el directo para identificar el juego que se está jugando y no se
+suben al repo.
+
+| Archivo | Tamaño | Licencia en Commons | Fuente |
+|---|---|---|---|
+| `logos/gta2__Grand Theft Auto 2 logo.svg` | 295×80 | Public domain (trademarked) | [Commons](https://commons.wikimedia.org/wiki/File:Grand_Theft_Auto_2_logo.svg) |
+| `logos/gta3__Grand Theft Auto III logo.svg` | 715×533 | Public domain (trademarked) | [Commons](https://commons.wikimedia.org/wiki/File:Grand_Theft_Auto_III_logo.svg) |
+| `logos/sa__Grand Theft Auto San Andreas logo.svg` | 361×321 | Public domain (trademarked) | [Commons](https://commons.wikimedia.org/wiki/File:Grand_Theft_Auto_San_Andreas_logo.svg) |
+| `logos/tbogt__Grand Theft Auto The Ballad of Gay Tony logo.png` | 355×329 | Public domain (trademarked) | [Commons](https://commons.wikimedia.org/wiki/File:Grand_Theft_Auto_The_Ballad_of_Gay_Tony_logo.png) |
+| `logos/vc__Grand Theft Auto Vice City logo.svg` | 545×600 | Public domain (trademarked) | [Commons](https://commons.wikimedia.org/wiki/File:Grand_Theft_Auto_Vice_City_logo.svg) |
+| `logos/gta4__GTA IV logo.svg` | 221×170 | Public domain (trademarked) | [Commons](https://commons.wikimedia.org/wiki/File:GTA_IV_logo.svg) |
+| `logos/vcs__Grand Theft Auto Vice City Stories (VCS) logo.png` | 782×763 | Public domain (trademarked) | [Commons](https://commons.wikimedia.org/wiki/File:Grand_Theft_Auto_Vice_City_Stories_(VCS)_logo.png) |
+| `logos/advance__Grand Theft Auto Advance logo.svg` | 356×371 | Public domain (trademarked) | [Commons](https://commons.wikimedia.org/wiki/File:Grand_Theft_Auto_Advance_logo.svg) |
+| `logos/ctw__Grand Theft Auto Chinatown Wars logo.svg` | 1377×1375 | Public domain (trademarked) | [Commons](https://commons.wikimedia.org/wiki/File:Grand_Theft_Auto_Chinatown_Wars_logo.svg) |
+| `logos/london69__Grand Theft Auto London Logo.png` | 379×302 | Public domain (trademarked) | [Commons](https://commons.wikimedia.org/wiki/File:Grand_Theft_Auto_London_Logo.png) |
+| `logos/gta6__Grand Theft Auto VI logo (with gradient).svg` | 512×389 | Public domain (trademarked) | [Commons](https://commons.wikimedia.org/wiki/File:Grand_Theft_Auto_VI_logo_(with_gradient).svg) |
+| `logos/lcs__Grand Theft Auto Liberty City Stories logo.svg` | 260×210 | Public domain (trademarked) | [Commons](https://commons.wikimedia.org/wiki/File:Grand_Theft_Auto_Liberty_City_Stories_logo.svg) |
+| `logos/gta1__Grand Theft Auto (1997) logo (SGDB 88763).png` | 2637×875 | Public domain (trademarked) | [Commons](https://commons.wikimedia.org/wiki/File:Grand_Theft_Auto_(1997)_logo_(SGDB_88763).png) |
+| `logos/tlad__Grand Theft Auto The Lost and Damned Logo.png` | 250×218 | Public domain (trademarked) | [Commons](https://commons.wikimedia.org/wiki/File:Grand_Theft_Auto_The_Lost_and_Damned_Logo.png) |
+| `logos/vcs__GTA Vice City Stories Logo.svg` | 189×184 | Public domain (trademarked) | [Commons](https://commons.wikimedia.org/wiki/File:GTA_Vice_City_Stories_Logo.svg) |
+| `logos/gta6__Grand Theft Auto VI logo.svg` | 950×737 | Public domain (trademarked) | [Commons](https://commons.wikimedia.org/wiki/File:Grand_Theft_Auto_VI_logo.svg) |
+| `logos/sa__Logo Grand Theft Auto San Andreas.svg` | 439×409 | Public domain (trademarked) | [Commons](https://commons.wikimedia.org/wiki/File:Logo_Grand_Theft_Auto_San_Andreas.svg) |
+| `logos/gta5__GTA V Logo.jpg` | 620x349 | sin indicar | [gta.wiki](https://gta.wiki/w/File:GTA_V_Logo.jpg) |
+| `logos/gta5__GTA V Logo Transparent.png` | 341x300 | sin indicar | [gta.wiki](https://gta.wiki/w/File:GTA_V_Logo_Transparent.png) |
+| `logos/gta5__PMR gta v logo.png` | 64x48 | sin indicar | [gta.wiki](https://gta.wiki/w/File:PMR_gta_v_logo.png) |
+
+**GTA V, pendiente de descarga manual.** El emblema limpio («V» con la cinta «FIVE», sin texto) solo está en
+la wiki de Fandom, que bloquea las descargas automáticas con un control de Cloudflare. Hay que bajarlo
+desde el navegador:
+[gta.fandom.com/wiki/File:Grand_Theft_Auto_V_Emblem.svg](https://gta.fandom.com/wiki/File:Grand_Theft_Auto_V_Emblem.svg)
+(botón de descarga / «Original file»), y guardarlo como `logos/gta5__Grand Theft Auto V Emblem.svg`.
+`extract-gta-icons.mjs` lo usa automáticamente en cuanto existe. Mientras tanto, `icons/gta5.png` es un
+recorte provisional del PNG de gta.wiki, que arrastra un trozo de la «o» de «auto».
+
+## Comparador de composición
+
+`compare-layout.html` (doble clic) muestra «grand theft auto» en Pricedown con la sombra del color de cada
+juego, el icono y el timer, en un fotograma 1920×1080 a escala. Necesita `icons/` generados y Pricedown
+instalada.

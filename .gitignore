@@ -7,6 +7,7 @@
 references/gta/*
 !references/gta/SOURCES.md
 !references/gta/compare-fonts.html
+!references/gta/compare-layout.html
 !references/gta/fonts/
 references/gta/fonts/*
 !references/gta/fonts/compare-fonts.json

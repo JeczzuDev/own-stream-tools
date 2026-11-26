@@ -1,6 +1,6 @@
 # Spec — Timer de maratón GTA (`gta_marathon.html`)
 
-Estado: **fase 1 en curso, falta elegir las fuentes** · 2026-11-26
+Estado: **fase 1 en curso, falta elegir la composición y los colores** · 2026-11-26
 
 Overlay de OBS para la **«MARATÓN SAGA GTA — Desde GTA III a GTA VI»**: **1 hora por juego**,
 **5 minutos de pausa** entre juegos, una cuenta atrás antes del inicio y un estilo visual distinto
@@ -18,8 +18,8 @@ para cada juego.
 | Información en pantalla | Título de la maratón + título del juego + timer, más **siguiente juego** y **lineup completo**. |
 | Catálogo | **Juegos principales, spin-offs y las expansiones de IV.** El operador marca cuáles entran y en qué orden. **El lineup por defecto es de GTA III a GTA VI** (6 juegos). |
 | Nombre | Largo: **«MARATÓN SAGA GTA — Desde GTA III a GTA VI»** (título + subtítulo). Corto: **«MARATÓN SAGA GTA»**, para el layout `compact`. Los dos se pueden editar. |
-| Red | **Nada se descarga.** OBS carga el archivo como `file://` y tiene que verse igual sin internet. Las fuentes van **embebidas** en un CSS generado (§4.2), así que no hace falta instalarlas. |
-| Logos | **Títulos solo con tipografía** por defecto. Cada juego puede tener un logo PNG local opcional (`assets/gta/<id>.png`) que tú pones. |
+| Red | **Nada se descarga.** OBS carga el archivo como `file://` y tiene que verse igual sin internet. Pricedown ya está instalada en este PC; los iconos son PNG locales. |
+| Identidad por juego | **Una sola tipografía (Pricedown).** Cada juego se distingue por su **icono oficial** a la derecha de «grand theft auto» y por el **color de la sombra** de ese texto (§4). |
 | Repo público | Las carátulas de Rockstar y las fuentes comerciales o «solo uso personal» **no se suben**. Quedan en local y están ignoradas por git; [`references/gta/SOURCES.md`](../references/gta/SOURCES.md) dice de dónde se vuelven a descargar. |
 
 ---
@@ -97,76 +97,76 @@ Nota: GTA VI salió el 19-nov-2026 solo en PS5 y Xbox Series. Para jugarlo hay q
 
 ---
 
-## 4. Temas por juego
+## 4. Identidad visual por juego
 
-Los temas están **inspirados** en la identidad visual de cada juego. No reproducen los logos oficiales:
-se construyen con tipografía y CSS (colores, contorno, sombra, degradado y un adorno).
+**Decisión del 2026-11-26:** una sola tipografía para todo. Cada juego se distingue por **su icono oficial**
+y por **el color de la sombra**, no por la fuente. Las fuentes por juego quedan descartadas por ahora
+(el comparador `compare-fonts.html` se conserva por si se retoma).
 
-### 4.1 Qué fuente lleva cada parte
+### 4.1 Composición
 
-La investigación ([gta.wiki – Fonts](https://gta.wiki/w/Fonts)) da un patrón claro para toda la saga 3D:
+```
+   MARATÓN SAGA GTA                              ← nombre de la maratón, pequeño
+   grand theft auto  [ICONO]                     ← Pricedown, contorno negro + sombra de color
+        59:59                                    ← el timer: lo más grande
+```
 
-- **«grand theft auto» y los dígitos del timer → Pricedown.** Es la del logo y también la del
-  **reloj y el dinero en el HUD** de III, VC, SA, IV y V. Usarla en el timer es lo más fiel al juego,
-  y ya la tienes instalada.
-- **Lo que distingue a cada juego es la fuente de su título.** Ese es el campo `title` del tema.
+- **«grand theft auto»: siempre en Pricedown,** blanco, con **contorno negro** y una **sombra desplazada,
+  poco difuminada, del color del juego**. Es lo que cambia de un juego a otro junto con el icono.
+- **Icono oficial a la derecha del texto:** la marca del juego **sin** «grand theft auto» («III», «Vice
+  City», «San Andreas», «IV», la «V» con la cinta, el «VI»…). Va a altura fija y es una imagen, no texto.
+- **El timer es el protagonista:** en Pricedown, blanco con contorno negro, bastante más grande que el
+  título. Pricedown es además la fuente del reloj y el dinero en el HUD de III a V.
+- Las opciones que siguen abiertas (texto en una línea o apilado, dureza y desplazamiento de la sombra,
+  sombra de color también en el timer, tamaño del timer, color de cada juego) se eligen en
+  [`references/gta/compare-layout.html`](../references/gta/compare-layout.html).
 
-| id | Fuente original del título | Candidatas en el comparador | Paleta propuesta | Adorno |
-|---|---|---|---|---|
-| `gta3` | Bevan (**es libre**, OFL) | Bevan · Ultra · Abril Fatface · Pricedown | Blanco y negro, un acento | Rejilla de viñetas como la carátula |
-| `vc` | BrushScrD modificada | Brush Script MT · Rage Italic · Yellowtail · Mr Dafoe · Kaushan | Rosa neón, cian y atardecer | Glow neón |
-| `sa` | Diploma | Diploma · Old English Text MT · UnifrakturMaguntia · Pirata One · Grenze Gotisch · Beckett | Título negro con contorno blanco, verde y dorado | Contorno doble |
-| `gta4` | a_CampusGrav | a_CampusGrav · Graduate · Rockwell Extra Bold · Clarendon | Gris desaturado, sepia y acento ámbar | Grano / viñeta |
-| `gta5` | Legal Tender («FIVE»); SignPainter en el HUD | Legal Tender · DM Serif Display · Abril Fatface · Bodoni MT Black; SignPainter · Pacifico · Courgette · Yellowtail | Verde dinero y blanco | Cinta detrás del título |
-| `gta6` | Sin identificar: el «VI» está dibujado a medida | Abril Fatface · DM Serif Display · Bodoni MT Black · Ultra · Bevan | Degradado rosa, naranja y morado, contorno blanco, sombra azul marino | Degradado de atardecer |
-| `lcs` | Aachen Bold | Aachen · Rockwell Extra Bold · Bevan | Como `gta3`, acento rojo | Rejilla |
-| `vcs` | Parecida a Brush Script MT | Brush Script MT · Rage Italic · Yellowtail · Mr Dafoe | Como `vc`, más cálida | Glow neón |
-| `ctw` | Bruce Mikita | Bruce Mikita · Luckiest Guy | Rojo y amarillo, contorno negro | Trama de puntos |
-| `tlad` | Dibujada a mano (Mesquite en los menús) | Mesquite · Rye · Stencil | Gris carbón y naranja óxido | Textura sucia |
-| `tbogt` | DIN Bold | Bahnschrift (basada en DIN) · Barlow Condensed | Rosa y morado metálicos | Brillo |
-| `gta2` | Microgramma D | Microgramma · Michroma · Tomorrow | Naranja y verde retro-futuristas | Scanlines |
-| `gta1` | Powerhouse (no disponible) + Clarendon | Clarendon · Haettenschweiler · Impact | A sacar de la carátula | Contorno grueso |
-| `london69` | Artistry JNL (comercial, no disponible) | Cooper Black · Bauhaus 93 | Rojo, blanco y azul | Diana mod |
-| `advance` | Rage Italic | Rage Italic | Como `gta3`, acento naranja | Rejilla |
-| `neutral` | — | Pricedown | Blanco y un acento | Ninguno |
+### 4.2 Iconos
 
-**La elección de fuentes es tuya:** abre [`references/gta/compare-fonts.html`](../references/gta/compare-fonts.html),
-marca una candidata por juego y pégame el resumen. Cada candidata está etiquetada como *Original*,
-*Libre* (OFL/Apache) o *Instalada*, con su licencia real.
+- Salen de los logos oficiales (Wikimedia Commons en SVG, y gta.wiki para V). `tools/extract-gta-icons.mjs`
+  quita «grand theft auto» de cada logo y deja `references/gta/icons/<id>.png`, transparente y recortado.
+  Cada juego tiene su receta, porque cada logo está construido de forma distinta (capas separadas, piezas
+  por posición, recorte o separación por color). Detalle en
+  [SOURCES.md](../references/gta/SOURCES.md).
+- **Calidad actual:** limpios III, VC, SA, IV, VI, LCS, CTW y Advance (y GTA 1, GTA 2 y London, cuyo logo
+  ya es solo icono). **V es provisional** hasta bajar a mano el emblema SVG de Fandom. VCS, TLAD y TBoGT
+  salen de PNG pequeños, pero sirven.
+- **Cómo llegan al overlay:** como `<img>` con ruta relativa (`icons/<id>.png`), que funciona en `file://`.
+  Son marcas registradas de Rockstar: se usan para identificar el juego que se está jugando y **no se
+  suben al repo**.
 
-**Las paletas siguen siendo una propuesta.** Los hex se fijan al construir los temas, sacándolos de
-las carátulas y capturas de `references/gta/`.
+### 4.3 Colores
 
-### 4.2 Cómo llegan las fuentes al overlay
+Los candidatos de cada juego están en el comparador: unos medidos del icono o de la carátula y otros
+propuestos (los iconos de III, SA e IV son en blanco y negro, así que para esos juegos son propuestas).
 
-- **Embebidas, no instaladas.** `tools/embed-fonts.mjs` convierte las fuentes elegidas en un CSS de
-  `@font-face` con data URIs, y el overlay lo enlaza con `<link>`. Así se cargan en `file://` (Chromium
-  bloquea las `url()` de fuentes entre archivos locales, pero no una hoja enlazada con data URIs) y OBS
-  las muestra **sin instalar nada**.
-- **El CSS generado no va al repo** si incluye alguna fuente que no sea libre: se regenera en local.
-  Las OFL/Apache sí podrían subirse.
-- **Chrome no siempre acepta el nombre de familia que muestra Windows.** Comprobado en este PC:
-  «Rage Italic» solo funciona como `font-family: "Rage"; font-style: italic`, y «Rockwell Extra Bold»
-  como `"Rockwell"` con `font-weight: 800`. Las fuentes del sistema que se usen deben verificarse
-  midiéndolas (canvas), no fiándose del nombre.
-- **Algunas fuentes antiguas hay que repararlas.** Chrome rechazó a_CampusGrav y Aachen («OTS parsing
-  error»), así que se reescribieron con fontTools (`(rebuilt).ttf`).
+| id | Primer candidato | Origen |
+|---|---|---|
+| `gta3` | `#F2C230` amarillo taxi | propuesta |
+| `vc` | `#E876A9` rosa | icono |
+| `sa` | `#2E9B3E` verde Grove Street | propuesta |
+| `gta4` | `#E08A2E` ámbar | propuesta |
+| `gta5` | `#4D791C` verde | icono |
+| `gta6` | `#E240AB` rosa | icono |
 
-### 4.3 Modelo de datos de un tema
+El color del juego también se usará como acento en los chips del lineup y en las barras.
+
+### 4.4 Modelo de datos de un tema
 
 ```js
 theme: {
-  title: { family: 'GTA Title VC', weight, style, case: 'upper'|'as-is',
-           fill: 'solid'|'gradient', color, gradient: ['#…', '#…'], stroke: {w, color},
-           shadow: {x, y, blur, color} },
-  timer: { family: 'Pricedown', color, stroke, shadow },  // Pricedown en todos salvo que se decida otra cosa
-  accent, accent2,                                         // chips del lineup, barras, etiquetas
-  ornament: 'none'|'grid'|'neon'|'ribbon'|'scanlines'|'halftone'|'sunset'|'grain'|'grunge'|'mod',
-  logo: null | 'assets/gta/<id>.png'
+  icon: 'icons/gta6.png',          // imagen, a la derecha de «grand theft auto»
+  color: '#E240AB',                // sombra de «grand theft auto» + acento del lineup
+}
+// Común a todos los juegos (elegido en compare-layout.html):
+look: {
+  title: { layout: 'line'|'stack', shadow: { blur, offset } },
+  timer: { size, colorShadow: true|false },
 }
 ```
 
-- Si una fuente no se está viendo, el panel avisa en vez de caer en Arial en mitad del directo.
+- Pricedown se detecta midiéndola (canvas). Si no está instalada, el panel avisa en vez de caer en Arial.
+  Si algún día el overlay corre en otro PC, `tools/embed-fonts.mjs` puede embeberla.
 - Los dígitos del timer van en celdas de ancho fijo para que no bailen, porque Pricedown no tiene `tnum`.
 
 ---
@@ -177,8 +177,8 @@ Hay **dos layouts**, y en el panel se elige cuál usa cada fase:
 
 | Layout | Fases por defecto | Contenido |
 |---|---|---|
-| `full` (centrado y grande) | `idle`, `break`, `ready`, `finished` | Título de la maratón · título del juego · timer · línea de estado («A continuación: X») · lineup |
-| `compact` (en un borde) | `session` | Título del juego + timer, y el nombre corto de la maratón en pequeño. Lineup oculto o en versión mini |
+| `full` (centrado y grande) | `idle`, `break`, `ready`, `finished` | Nombre de la maratón · «grand theft auto» + icono · timer · línea de estado («A continuación: X») · lineup |
+| `compact` (en un borde) | `session` | «grand theft auto» + icono, el timer, y el nombre corto de la maratón en pequeño. Lineup oculto o en versión mini |
 
 Durante la sesión el overlay va **encima del gameplay**, así que no puede tapar el HUD del juego.
 **Por defecto va en el centro del borde derecho**, y la posición se irá ajustando en directo. En el panel
@@ -186,11 +186,12 @@ se elige entre las 4 esquinas y los centros de los bordes izquierdo y derecho, m
 fino en X/Y y una escala. Cada juego puede tener su propia posición, porque el HUD cambia de un juego
 a otro (en V e IV la parte derecha suele estar libre; en SA el HUD ocupa arriba a la derecha).
 
-**Lineup:** una fila de chips con el título corto de cada juego, en tres estados:
-jugado (✔, atenuado) · actual (resaltado con el acento del tema) · pendiente.
+**Lineup:** una fila de chips con el icono de cada juego, en tres estados:
+jugado (✔, atenuado) · actual (resaltado con el color del juego) · pendiente.
 
-**Ajuste automático del título:** los nombres largos («The Ballad of Gay Tony») reducen su tamaño hasta
-caber en el ancho máximo. Nunca se cortan ni saltan de línea.
+**Iconos anchos:** algunos son mucho más anchos que altos («The Ballad of Gay Tony», «Liberty City
+Stories»). El icono va a altura fija con un ancho máximo; si lo supera, se reduce hasta caber. Nunca
+se recorta.
 
 **Fondo:** el overlay es transparente. Para las pantallas de pausa, el fondo lo ponen tus `*_bg.html`
 en la escena. Opcionalmente, cada tema puede llevar una caja translúcida detrás.
@@ -229,8 +230,9 @@ números.
      quedan bloqueados.
 5. **Textos:** todos los textos de pantalla se pueden editar («EMPIEZA EN», «EN BREVE», «PAUSA»,
    «A continuación», «PREPARADOS», «¡MARATÓN COMPLETADA!», «¡HORA COMPLETADA!»).
-6. **Temas:** vista previa de cualquier tema **dentro del panel** (no en el stage, que en la vista
-   inline sale al aire) y el estado de las fuentes de cada tema.
+6. **Temas:** vista previa de cualquier juego **dentro del panel** (no en el stage, que en la vista
+   inline sale al aire), con su icono y su color, que se puede retocar. También avisa si falta un icono
+   o si Pricedown no se está viendo.
 7. **Sincronía y OBS:** URL del display limpio con botón para copiarla, y heartbeat (como en
    `timer.html`).
 
@@ -272,8 +274,9 @@ a mano.
 
 | Fase | Entregable | Puerta para pasar a la siguiente |
 |---|---|---|
-| **1a. Referencias y fuentes** ✅ hecho | Carátulas y capturas en `references/gta/`, fuentes originales y alternativas libres, comparador `compare-fonts.html`, `tools/embed-fonts.mjs` | **Tú eliges una fuente por juego** en el comparador |
-| **1b. Laboratorio de temas** | `?demo=themes`: los temas en rejilla con las fuentes elegidas, cada uno con título y timer de ejemplo | **Tú validas cada tema** comparándolo con las referencias. Se fijan los hex. |
+| **1a. Referencias y fuentes** ✅ hecho | Carátulas y capturas en `references/gta/`, comparador `compare-fonts.html`, `tools/embed-fonts.mjs` | Decidido: solo Pricedown |
+| **1b. Iconos y composición** ✅ hecho, falta tu elección | Logos oficiales, `tools/extract-gta-icons.mjs` → `icons/`, comparador `compare-layout.html` | **Tú eliges** la disposición, la sombra y el color de cada juego. Bajar a mano el emblema de V. |
+| **1c. Laboratorio de temas** | `?demo=themes` en el propio overlay: todos los juegos con lo elegido | Visto bueno final sobre el overlay real |
 | **2. Núcleo** | Máquina de estados + `resolve()` + transporte + persistencia, con tema neutral | Prueba con duraciones cortas (sesión de 1 min, pausa de 20 s): refrescar en cada fase retoma bien |
 | **3. Lineup y layouts** | Editor de catálogo, chips, `full`/`compact`, «A continuación» | Recorrido completo de 3 juegos con duraciones cortas |
 | **4. Temas y animaciones** | Temas aplicados por fase, fundido, banner de fin de sesión, ajuste del título | Verlo en OBS real: recorte inline + vista `?panel=off` con el dock |
@@ -290,7 +293,7 @@ a mano.
 - [ ] Si refrescas el Browser Source a mitad de una sesión, el timer sigue en el mismo segundo.
 - [ ] Si cierras OBS 8 minutos con 3 minutos de sesión por delante y lo vuelves a abrir, aparece
       `ready` con el siguiente juego.
-- [ ] Cada juego se ve con su tema. Si falta una fuente, el panel avisa.
+- [ ] Cada juego se ve con su icono y su color. Si falta un icono o Pricedown, el panel avisa.
 - [ ] La vista previa de temas del panel nunca aparece en el stage.
 - [ ] Todo funciona sin internet.
 
@@ -298,11 +301,9 @@ a mano.
 
 ## 11. Preguntas abiertas
 
-1. **Fuentes:** elegir una por juego en `references/gta/compare-fonts.html` (bloquea la fase 1b).
-   - **Ojo con las licencias si el canal está monetizado.** Usar en directo una fuente «solo uso
-     personal» (Legal Tender, Beckett) o comercial sin licencia (SignPainter, Microgramma, Bank Gothic,
-     Mesquite, Clarendon) es uso comercial. Las *Libres* y las *Instaladas* no tienen ese problema.
-2. **Paletas:** se fijan en la fase 1b con las referencias de `references/gta/`.
+1. **Composición y colores:** elegir en `references/gta/compare-layout.html` (bloquea la fase 1c).
+2. **Icono de GTA V:** bajar a mano el emblema SVG de Fandom (enlace en SOURCES.md); el actual es
+   provisional.
 3. **Posición del `compact`:** centro del borde derecho para empezar; se ajusta probando cada juego.
 4. **Fuera de la v1:** controlar la maratón desde `own_stream_portal` (botones en el móvil). Hace falta
    un canal deck → overlay; por ejemplo, que el overlay consulte el servidor del deck en `localhost:8420`.
@@ -312,3 +313,5 @@ a mano.
 - Referencias: las recopilé yo, en `references/gta/` (no van al repo, ver [SOURCES.md](../references/gta/SOURCES.md)).
 - Nombre: «MARATÓN SAGA GTA — Desde GTA III a GTA VI»; versión corta «MARATÓN SAGA GTA».
 - Alcance: el lineup por defecto es de GTA III a GTA VI.
+- Tipografía: solo Pricedown. Se descartan las fuentes distintas por juego; la identidad la dan el
+  icono oficial y la sombra de color de «grand theft auto». El timer pasa a ser lo más grande.

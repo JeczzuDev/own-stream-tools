@@ -483,6 +483,33 @@
                                     "source": "GAME LOGO",
                                     "visible": false
                                 }
+                            },
+                            {
+                                "action": {
+                                    "type": "obs.sourceVisibility",
+                                    "scene": "JC LOBBY",
+                                    "source": "MK8D - Logo",
+                                    "visible": false
+                                }
+                            },
+                            {
+                                "action": {
+                                    "type": "obs.sourceVisibility",
+                                    "scene": [
+                                        "GAME LOBBY",
+                                        "JC LOBBY"
+                                    ],
+                                    "source": "PES2021",
+                                    "visible": false
+                                }
+                            },
+                            {
+                                "action": {
+                                    "type": "obs.sourceVisibility",
+                                    "scene": "JC LOBBY",
+                                    "source": "JC mini",
+                                    "visible": false
+                                }
                             }
                         ]
                     }
@@ -683,6 +710,52 @@
                                     "source": "GAME LOGO",
                                     "visible": false
                                 }
+                            },
+                            {
+                                "action": {
+                                    "type": "obs.sourceVisibility",
+                                    "scene": "JC LOBBY",
+                                    "source": "MK8D - Logo",
+                                    "visible": false
+                                }
+                            },
+                            {
+                                "action": {
+                                    "type": "obs.sourceVisibility",
+                                    "scene": "JC LOBBY",
+                                    "source": "JC mini",
+                                    "visible": false
+                                }
+                            },
+                            {
+                                "action": {
+                                    "type": "obs.sourceVisibility",
+                                    "scene": [
+                                        "GAME LOBBY",
+                                        "JC LOBBY"
+                                    ],
+                                    "source": "PES2021",
+                                    "visible": false
+                                }
+                            },
+                            {
+                                "action": {
+                                    "type": "obs.sourceVisibility",
+                                    "scene": "JC LOBBY",
+                                    "source": "JC mini",
+                                    "visible": false
+                                }
+                            },
+                            {
+                                "action": {
+                                    "type": "obs.sourceVisibility",
+                                    "scene": [
+                                        "GAME LOBBY",
+                                        "JC LOBBY"
+                                    ],
+                                    "source": "TBOI - Logo",
+                                    "visible": false
+                                }
                             }
                         ]
                     }
@@ -756,7 +829,7 @@
                                         "CAPTURA PANTALLA"
                                     ],
                                     "source": "scoreboard",
-                                    "visible": true
+                                    "visible": false
                                 }
                             },
                             {
@@ -871,6 +944,55 @@
                                     "scene": "JC LOBBY",
                                     "source": "GAME LOGO",
                                     "visible": false
+                                }
+                            },
+                            {
+                                "action": {
+                                    "type": "obs.sourceVisibility",
+                                    "scene": "JC LOBBY",
+                                    "source": "MK8D - Logo",
+                                    "visible": false
+                                }
+                            },
+                            {
+                                "action": {
+                                    "type": "obs.sourceVisibility",
+                                    "scene": [
+                                        "GAME LOBBY",
+                                        "JC LOBBY"
+                                    ],
+                                    "source": "PES2021",
+                                    "visible": false
+                                }
+                            },
+                            {
+                                "action": {
+                                    "type": "obs.sourceVisibility",
+                                    "scene": "JC LOBBY",
+                                    "source": "JC mini",
+                                    "visible": false
+                                }
+                            },
+                            {
+                                "action": {
+                                    "type": "obs.sourceVisibility",
+                                    "scene": [
+                                        "GAME LOBBY",
+                                        "JC LOBBY"
+                                    ],
+                                    "source": "TBOI - Logo",
+                                    "visible": false
+                                }
+                            },
+                            {
+                                "action": {
+                                    "type": "obs.sourceVisibility",
+                                    "scene": [
+                                        "JC LOBBY",
+                                        "CAPTURA PANTALLA"
+                                    ],
+                                    "source": "scoreboard 2",
+                                    "visible": true
                                 }
                             }
                         ]
@@ -1055,6 +1177,44 @@
                                     "source": "GAME LOGO",
                                     "visible": false
                                 }
+                            },
+                            {
+                                "action": {
+                                    "type": "obs.sourceVisibility",
+                                    "scene": "JC LOBBY",
+                                    "source": "MK8D - Logo",
+                                    "visible": false
+                                }
+                            },
+                            {
+                                "action": {
+                                    "type": "obs.sourceVisibility",
+                                    "scene": [
+                                        "GAME LOBBY",
+                                        "JC LOBBY"
+                                    ],
+                                    "source": "PES2021",
+                                    "visible": false
+                                }
+                            },
+                            {
+                                "action": {
+                                    "type": "obs.sourceVisibility",
+                                    "scene": "JC LOBBY",
+                                    "source": "JC mini",
+                                    "visible": false
+                                }
+                            },
+                            {
+                                "action": {
+                                    "type": "obs.sourceVisibility",
+                                    "scene": [
+                                        "GAME LOBBY",
+                                        "JC LOBBY"
+                                    ],
+                                    "source": "TBOI - Logo",
+                                    "visible": false
+                                }
                             }
                         ]
                     },
@@ -1062,8 +1222,8 @@
                 },
                 {
                     "id": "btn-ds7yvx",
-                    "label": "GAME LOBBY",
-                    "icon": "🎮",
+                    "label": "PES2021",
+                    "icon": "⚽",
                     "action": {
                         "type": "macro",
                         "steps": [
@@ -1233,9 +1393,9 @@
                             {
                                 "action": {
                                     "type": "obs.sourceVisibility",
-                                    "scene": "JC LOBBY",
-                                    "source": "GAME LOGO",
-                                    "visible": true
+                                    "scene": "GAME LOBBY",
+                                    "source": "MK8D Cups Leaderboard",
+                                    "visible": false
                                 }
                             },
                             {
@@ -1251,6 +1411,92 @@
                                     "type": "obs.sourceVisibility",
                                     "scene": "JC LOBBY",
                                     "source": "WHITE_BG",
+                                    "visible": false
+                                }
+                            },
+                            {
+                                "action": {
+                                    "type": "obs.sourceVisibility",
+                                    "scene": [
+                                        "GAME LOBBY",
+                                        "JC LOBBY"
+                                    ],
+                                    "source": "PES2021",
+                                    "visible": true
+                                }
+                            },
+                            {
+                                "action": {
+                                    "type": "obs.sourceVisibility",
+                                    "scene": "GAME LOBBY",
+                                    "source": "JC mini",
+                                    "visible": false
+                                }
+                            },
+                            {
+                                "action": {
+                                    "type": "obs.sourceVisibility",
+                                    "scene": "GAME LOBBY",
+                                    "source": "MK8D",
+                                    "visible": false
+                                }
+                            },
+                            {
+                                "action": {
+                                    "type": "obs.sourceVisibility",
+                                    "scene": "GAME LOBBY",
+                                    "source": "SPFL",
+                                    "visible": true
+                                }
+                            },
+                            {
+                                "action": {
+                                    "type": "obs.sourceVisibility",
+                                    "scene": "JC LOBBY",
+                                    "source": "MK8D - Logo",
+                                    "visible": false
+                                }
+                            },
+                            {
+                                "action": {
+                                    "type": "obs.sourceVisibility",
+                                    "scene": "JC LOBBY",
+                                    "source": "JC mini",
+                                    "visible": true
+                                }
+                            },
+                            {
+                                "action": {
+                                    "type": "obs.sourceVisibility",
+                                    "scene": "JC LOBBY",
+                                    "source": "TBOI",
+                                    "visible": false
+                                }
+                            },
+                            {
+                                "action": {
+                                    "type": "obs.sourceVisibility",
+                                    "scene": "GAME LOBBY",
+                                    "source": "Mario Kart 8",
+                                    "visible": false
+                                }
+                            },
+                            {
+                                "action": {
+                                    "type": "obs.sourceVisibility",
+                                    "scene": "GAME LOBBY",
+                                    "source": "LIGA MASTER - PES2021",
+                                    "visible": true
+                                }
+                            },
+                            {
+                                "action": {
+                                    "type": "obs.sourceVisibility",
+                                    "scene": [
+                                        "GAME LOBBY",
+                                        "JC LOBBY"
+                                    ],
+                                    "source": "TBOI - Logo",
                                     "visible": false
                                 }
                             }
@@ -1470,10 +1716,415 @@
                                     "source": "WHITE_BG",
                                     "visible": false
                                 }
+                            },
+                            {
+                                "action": {
+                                    "type": "obs.sourceVisibility",
+                                    "scene": "GAME LOBBY",
+                                    "source": "MK8D Cups Leaderboard",
+                                    "visible": true
+                                }
+                            },
+                            {
+                                "action": {
+                                    "type": "obs.sourceVisibility",
+                                    "scene": "GAME LOBBY",
+                                    "source": "MK8D",
+                                    "visible": true
+                                }
+                            },
+                            {
+                                "action": {
+                                    "type": "obs.sourceVisibility",
+                                    "scene": "GAME LOBBY",
+                                    "source": "JC mini",
+                                    "visible": true
+                                }
+                            },
+                            {
+                                "action": {
+                                    "type": "obs.sourceVisibility",
+                                    "scene": [
+                                        "GAME LOBBY",
+                                        "JC LOBBY"
+                                    ],
+                                    "source": "PES2021",
+                                    "visible": false
+                                }
+                            },
+                            {
+                                "action": {
+                                    "type": "obs.sourceVisibility",
+                                    "scene": "GAME LOBBY",
+                                    "source": "SPFL",
+                                    "visible": false
+                                }
+                            },
+                            {
+                                "action": {
+                                    "type": "obs.sourceVisibility",
+                                    "scene": "JC LOBBY",
+                                    "source": "MK8D - Logo",
+                                    "visible": true
+                                }
+                            },
+                            {
+                                "action": {
+                                    "type": "obs.sourceVisibility",
+                                    "scene": "JC LOBBY",
+                                    "source": "JC mini",
+                                    "visible": false
+                                }
+                            },
+                            {
+                                "action": {
+                                    "type": "obs.sourceVisibility",
+                                    "scene": "JC LOBBY",
+                                    "source": "TBOI",
+                                    "visible": false
+                                }
+                            },
+                            {
+                                "action": {
+                                    "type": "obs.sourceVisibility",
+                                    "scene": "GAME LOBBY",
+                                    "source": "Mario Kart 8",
+                                    "visible": true
+                                }
+                            },
+                            {
+                                "action": {
+                                    "type": "obs.sourceVisibility",
+                                    "scene": "GAME LOBBY",
+                                    "source": "LIGA MASTER - PES2021",
+                                    "visible": false
+                                }
+                            },
+                            {
+                                "action": {
+                                    "type": "obs.sourceVisibility",
+                                    "scene": [
+                                        "GAME LOBBY",
+                                        "JC LOBBY"
+                                    ],
+                                    "source": "TBOI - Logo",
+                                    "visible": false
+                                }
                             }
                         ]
                     },
                     "color": "#ff0000"
+                },
+                {
+                    "id": "btn-k2vs73",
+                    "label": "TBOI",
+                    "icon": "😭",
+                    "action": {
+                        "type": "macro",
+                        "steps": [
+                            {
+                                "action": {
+                                    "type": "obs.sourceVisibility",
+                                    "scene": [
+                                        "JC LOBBY",
+                                        "CAPTURA PANTALLA",
+                                        "GAME LOBBY"
+                                    ],
+                                    "source": "BLUE_BG",
+                                    "visible": false
+                                }
+                            },
+                            {
+                                "action": {
+                                    "type": "obs.sourceVisibility",
+                                    "scene": [
+                                        "JC LOBBY",
+                                        "CAPTURA PANTALLA",
+                                        "GAME LOBBY"
+                                    ],
+                                    "source": "PINK_BG",
+                                    "visible": false
+                                }
+                            },
+                            {
+                                "action": {
+                                    "type": "obs.sourceVisibility",
+                                    "scene": [
+                                        "JC LOBBY",
+                                        "CAPTURA PANTALLA",
+                                        "GAME LOBBY"
+                                    ],
+                                    "source": "CUSTOM_BG",
+                                    "visible": false
+                                }
+                            },
+                            {
+                                "action": {
+                                    "type": "obs.sourceVisibility",
+                                    "scene": [
+                                        "JC LOBBY",
+                                        "CAPTURA PANTALLA",
+                                        "GAME LOBBY"
+                                    ],
+                                    "source": "BLUE_RED_BG",
+                                    "visible": false
+                                }
+                            },
+                            {
+                                "action": {
+                                    "type": "obs.sourceVisibility",
+                                    "scene": [
+                                        "JC LOBBY",
+                                        "CAPTURA PANTALLA",
+                                        "GAME LOBBY"
+                                    ],
+                                    "source": "ORANGE_BG",
+                                    "visible": false
+                                }
+                            },
+                            {
+                                "action": {
+                                    "type": "obs.sourceVisibility",
+                                    "scene": [
+                                        "JC LOBBY",
+                                        "GAME LOBBY",
+                                        "CAPTURA PANTALLA"
+                                    ],
+                                    "source": "JC",
+                                    "visible": false
+                                }
+                            },
+                            {
+                                "action": {
+                                    "type": "obs.sourceVisibility",
+                                    "scene": [
+                                        "JC LOBBY",
+                                        "GAME LOBBY"
+                                    ],
+                                    "source": "Portada AGP 2",
+                                    "visible": false
+                                }
+                            },
+                            {
+                                "action": {
+                                    "type": "obs.sourceVisibility",
+                                    "scene": "JC LOBBY",
+                                    "source": "COB",
+                                    "visible": false
+                                }
+                            },
+                            {
+                                "action": {
+                                    "type": "obs.sourceVisibility",
+                                    "scene": "JC LOBBY",
+                                    "source": "UCH",
+                                    "visible": false
+                                }
+                            },
+                            {
+                                "action": {
+                                    "type": "obs.sourceVisibility",
+                                    "scene": [
+                                        "JC LOBBY",
+                                        "CAPTURA PANTALLA"
+                                    ],
+                                    "source": "scoreboard",
+                                    "visible": false
+                                }
+                            },
+                            {
+                                "action": {
+                                    "type": "obs.sourceVisibility",
+                                    "scene": "CAPTURA PANTALLA",
+                                    "source": "Portada AGP",
+                                    "visible": false
+                                }
+                            },
+                            {
+                                "action": {
+                                    "type": "obs.sourceVisibility",
+                                    "scene": "CAPTURA PANTALLA",
+                                    "source": "AGP URL",
+                                    "visible": false
+                                }
+                            },
+                            {
+                                "action": {
+                                    "type": "obs.media",
+                                    "input": "PINK_BG",
+                                    "op": "pause"
+                                }
+                            },
+                            {
+                                "action": {
+                                    "type": "obs.media",
+                                    "input": "DARK_BG",
+                                    "op": "pause"
+                                }
+                            },
+                            {
+                                "action": {
+                                    "type": "obs.media",
+                                    "input": "BLUE_RED_BG",
+                                    "op": "pause"
+                                }
+                            },
+                            {
+                                "action": {
+                                    "type": "obs.media",
+                                    "input": "ORANGE_BG",
+                                    "op": "pause"
+                                }
+                            },
+                            {
+                                "action": {
+                                    "type": "obs.media",
+                                    "input": "WHITE_BG",
+                                    "op": "pause"
+                                }
+                            },
+                            {
+                                "action": {
+                                    "type": "obs.media",
+                                    "input": "WHITE_FLAT_BG",
+                                    "op": "play"
+                                }
+                            },
+                            {
+                                "action": {
+                                    "type": "obs.media",
+                                    "input": "BLUE_BG",
+                                    "op": "pause"
+                                }
+                            },
+                            {
+                                "action": {
+                                    "type": "obs.sourceVisibility",
+                                    "scene": "JC LOBBY",
+                                    "source": "GAME LOGO",
+                                    "visible": true
+                                }
+                            },
+                            {
+                                "action": {
+                                    "type": "obs.sourceVisibility",
+                                    "scene": [
+                                        "JC LOBBY",
+                                        "GAME LOBBY",
+                                        "CAPTURA PANTALLA"
+                                    ],
+                                    "source": "WHITE_FLAT_BG",
+                                    "visible": true
+                                }
+                            },
+                            {
+                                "action": {
+                                    "type": "obs.sourceVisibility",
+                                    "scene": [
+                                        "JC LOBBY",
+                                        "GAME LOBBY"
+                                    ],
+                                    "source": "WHITE_BG",
+                                    "visible": false
+                                }
+                            },
+                            {
+                                "action": {
+                                    "type": "obs.sourceVisibility",
+                                    "scene": "GAME LOBBY",
+                                    "source": "MK8D Cups Leaderboard",
+                                    "visible": false
+                                }
+                            },
+                            {
+                                "action": {
+                                    "type": "obs.sourceVisibility",
+                                    "scene": "GAME LOBBY",
+                                    "source": "MK8D",
+                                    "visible": false
+                                }
+                            },
+                            {
+                                "action": {
+                                    "type": "obs.sourceVisibility",
+                                    "scene": "GAME LOBBY",
+                                    "source": "JC mini",
+                                    "visible": true
+                                }
+                            },
+                            {
+                                "action": {
+                                    "type": "obs.sourceVisibility",
+                                    "scene": [
+                                        "GAME LOBBY",
+                                        "JC LOBBY"
+                                    ],
+                                    "source": "PES2021",
+                                    "visible": false
+                                }
+                            },
+                            {
+                                "action": {
+                                    "type": "obs.sourceVisibility",
+                                    "scene": "GAME LOBBY",
+                                    "source": "SPFL",
+                                    "visible": false
+                                }
+                            },
+                            {
+                                "action": {
+                                    "type": "obs.sourceVisibility",
+                                    "scene": "JC LOBBY",
+                                    "source": "MK8D - Logo",
+                                    "visible": false
+                                }
+                            },
+                            {
+                                "action": {
+                                    "type": "obs.sourceVisibility",
+                                    "scene": "JC LOBBY",
+                                    "source": "JC mini",
+                                    "visible": false
+                                }
+                            },
+                            {
+                                "action": {
+                                    "type": "obs.sourceVisibility",
+                                    "scene": "GAME LOBBY",
+                                    "source": "TBOI",
+                                    "visible": true
+                                }
+                            },
+                            {
+                                "action": {
+                                    "type": "obs.sourceVisibility",
+                                    "scene": "GAME LOBBY",
+                                    "source": "Mario Kart 8",
+                                    "visible": false
+                                }
+                            },
+                            {
+                                "action": {
+                                    "type": "obs.sourceVisibility",
+                                    "scene": "GAME LOBBY",
+                                    "source": "LIGA MASTER - PES2021",
+                                    "visible": false
+                                }
+                            },
+                            {
+                                "action": {
+                                    "type": "obs.sourceVisibility",
+                                    "scene": [
+                                        "GAME LOBBY",
+                                        "JC LOBBY"
+                                    ],
+                                    "source": "TBOI - Logo",
+                                    "visible": true
+                                }
+                            }
+                        ]
+                    },
+                    "color": "#c4b292"
                 }
             ]
         },

@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<!--
+  Comparador de fuentes — Maratón Saga GTA
+  Página de trabajo local (no es un overlay). Se abre con doble clic.
+
+  Necesita, junto a este archivo (no van al repo, ver SOURCES.md):
+    fonts/compare-fonts.css   generado con:
+        node tools/embed-fonts.mjs references/gta/fonts/compare-fonts.json references/gta/fonts/compare-fonts.css
+    <juego>/*.jpg|png         carátulas y capturas de referencia
+-->
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fuentes GTA · comparador</title>
+    <link rel="stylesheet" href="fonts/compare-fonts.css">
+    <style>
+        :root {
+            --bg: #0c0d14;
+            --card: #151724;
+            --line: #2a2d44;
+            --ink: #e9ebf5;
+            --mute: #8d93b5;
+            --pick: #4ee08a;
+            --warn: #ffb020;
+            --bad: #ff7a6a;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            background: var(--bg);
+            color: var(--ink);
+            font: 14px/1.45 'Segoe UI', system-ui, sans-serif;
+        }
+
+        header {
+            position: sticky;
+            top: 0;
+            z-index: 5;
+            background: rgba(12, 13, 20, .94);
+            backdrop-filter: blur(6px);
+            border-bottom: 1px solid var(--line);
+            padding: 12px 20px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px 22px;
+            align-items: center;
+        }
+
+        header h1 { font-size: 16px; margin: 0; }
+        .seg { display: inline-flex; gap: 4px; align-items: center; }
+        .seg span { color: var(--mute); margin-right: 4px; }
+
+        button {
+            font: inherit;
+            color: var(--ink);
+            background: #23263d;
+            border: 1px solid #3a3e61;
+            border-radius: 7px;
+            padding: 5px 10px;
+            cursor: pointer;
+        }
+
+        button.on { background: #3d49b8; border-color: #6b78ff; }
+
+        main { max-width: 1280px; margin: 0 auto; padding: 18px 20px 60px; }
+        .intro { color: var(--mute); max-width: 900px; }
+        .intro b { color: var(--ink); }
+        h2.group { margin: 34px 0 6px; font-size: 13px; letter-spacing: .1em; text-transform: uppercase; color: var(--mute); }
+
+        .game {
+            display: grid;
+            grid-template-columns: 190px 1fr;
+            gap: 18px;
+            background: var(--card);
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            padding: 16px;
+            margin-top: 14px;
+        }
+
+        .refs { display: flex; flex-direction: column; gap: 8px; }
+        .refs img { width: 100%; border-radius: 6px; display: block; }
+        .refs h3 { margin: 0; font-size: 17px; }
+        .refs .note { color: var(--mute); font-size: 12px; }
+
+        .slot + .slot { margin-top: 18px; }
+        .slot-head { display: flex; justify-content: space-between; gap: 10px; color: var(--mute); font-size: 12px; text-transform: uppercase; letter-spacing: .07em; margin-bottom: 6px; }
+
+        .cands { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; }
+
+        .cand {
+            border: 2px solid var(--line);
+            border-radius: 10px;
+            overflow: hidden;
+            cursor: pointer;
+            background: #0f1019;
+            text-align: left;
+            padding: 0;
+        }
+
+        .cand:hover { border-color: #565c8f; }
+        .cand.picked { border-color: var(--pick); box-shadow: 0 0 0 2px rgba(78, 224, 138, .25); }
+
+        .stage {
+            position: relative;
+            height: 200px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 2px;
+            background: #101220 center/cover no-repeat;
+            overflow: hidden;
+        }
+
+        .stage::before { content: ''; position: absolute; inset: 0; background: var(--dim, transparent); }
+        .stage > * { position: relative; }
+
+        .sup { font-family: 'Pricedown', 'Pricedown Bl'; font-size: 26px; color: #fff; -webkit-text-stroke: 2px #000; paint-order: stroke fill; line-height: .9; }
+        .sample { line-height: 1.05; white-space: nowrap; paint-order: stroke fill; }
+        .timer { font-family: 'Pricedown', 'Pricedown Bl'; font-size: 30px; color: #fff; -webkit-text-stroke: 2px #000; paint-order: stroke fill; line-height: 1; }
+
+        .meta { padding: 8px 10px; display: flex; flex-direction: column; gap: 3px; }
+        .meta .name { font-weight: 700; display: flex; justify-content: space-between; gap: 8px; }
+        .meta .tags { display: flex; flex-wrap: wrap; gap: 4px; }
+        .tag { font-size: 11px; padding: 1px 7px; border-radius: 999px; border: 1px solid #3a3e61; color: var(--mute); }
+        .tag.orig { border-color: #b98cff; color: #d4bcff; }
+        .tag.free { border-color: #3fbf78; color: #7fe0a9; }
+        .tag.sys { border-color: #4a8cff; color: #9cc0ff; }
+        .tag.lic-ok { border-color: #3fbf78; color: #7fe0a9; }
+        .tag.lic-warn { border-color: #b98a2a; color: var(--warn); }
+        .tag.lic-bad { border-color: #a84a40; color: var(--bad); }
+        .meta .why { color: var(--mute); font-size: 12px; }
+        .missing { color: var(--bad); font-size: 12px; font-weight: 700; }
+        .picked .name::after { content: '✔ elegida'; color: var(--pick); font-size: 12px; }
+
+        #summary { margin-top: 36px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+        #summary textarea { width: 100%; min-height: 170px; background: #0b0c14; color: var(--ink); border: 1px solid var(--line); border-radius: 8px; font: 12px/1.5 Consolas, monospace; padding: 10px; }
+
+        @media (max-width: 720px) { .game { grid-template-columns: 1fr; } .refs { flex-direction: row; } .refs img { width: 120px; } }
+    </style>
+</head>
+
+<body>
+    <header>
+        <h1>Fuentes · Maratón Saga GTA</h1>
+        <div class="seg" data-seg="bg"><span>Fondo</span>
+            <button data-v="dark">Oscuro</button>
+            <button data-v="shot">Captura del juego</button>
+            <button data-v="cover">Carátula</button>
+        </div>
+        <div class="seg" data-seg="ctx"><span>Contexto</span>
+            <button data-v="on">Con «grand theft auto» + timer</button>
+            <button data-v="off">Solo el título</button>
+        </div>
+    </header>
+
+    <main>
+        <p class="intro">
+            Haz clic en la candidata que prefieras para cada juego. La elección se recuerda en este navegador y
+            al final de la página tienes un resumen para pegármelo.
+            <b>Original</b> = la fuente que usa el juego según gta.wiki ·
+            <b>Libre</b> = alternativa de Google Fonts (OFL/Apache, permite uso comercial) ·
+            <b>Instalada</b> = ya está en tu Windows/Office.
+            Los colores son provisionales: aquí se juzga la forma de las letras.
+        </p>
+        <div id="games"></div>
+
+        <section id="summary">
+            <div class="slot-head"><span>Tus elecciones</span><span><button id="copy">Copiar</button> <button id="clear">Borrar todo</button></span></div>
+            <textarea id="out" readonly></textarea>
+        </section>
+    </main>
+
+    <script>
+        'use strict';
+        // ---- licencias -----------------------------------------------------------------
+        const LIC = {
+            ofl: ['OFL · libre, incl. comercial', 'lic-ok'],
+            apache: ['Apache 2.0 · libre', 'lic-ok'],
+            office: ['Incluida con Windows/Office', 'lic-ok'],
+            typo: ['Typodermic · gratuita', 'lic-ok'],
+            freeware: ['Freeware del autor · uso personal', 'lic-warn'],
+            unclear: ['Licencia dudosa', 'lic-warn'],
+            commercial: ['Comercial · sin licencia', 'lic-bad'],
+        };
+        const ORIGIN = { orig: ['Original', 'orig'], free: ['Libre', 'free'], sys: ['Instalada', 'sys'] };
+
+        // ---- estilos provisionales del título (solo para dar contexto) -------------------
+        const FX = {
+            white: { color: '#fff', stroke: '3px #000', shadow: '0 4px 10px rgba(0,0,0,.6)' },
+            vc: { color: '#ff4fa3', stroke: '0', shadow: '0 0 10px #ff4fa3, 0 0 26px #ff2f8c, 0 3px 4px #000' },
+            sa: { color: '#111', stroke: '5px #fff', shadow: '0 4px 10px rgba(0,0,0,.6)' },
+            v: { color: '#6cbf3f', stroke: '3px #fff', shadow: '0 4px 10px rgba(0,0,0,.7)' },
+            vi: { gradient: 'linear-gradient(100deg,#ff5fa8 0%,#ff8a3d 45%,#9b5cff 100%)', stroke: '3px #fff', shadow: 'drop' },
+            ctw: { color: '#ffd400', stroke: '4px #c4161c', shadow: '0 4px 0 #000' },
+            tlad: { color: '#d8cfc0', stroke: '3px #2b2622', shadow: '0 3px 8px #000' },
+            tbogt: { color: '#ff5ec4', stroke: '0', shadow: '0 0 14px #b13cff, 0 3px 4px #000' },
+            gta2: { color: '#ff9a1f', stroke: '2px #1d1d1d', shadow: '0 0 12px rgba(255,154,31,.5)' },
+            mod: { color: '#e63a2e', stroke: '3px #fff', shadow: '0 0 0 #000' },
+        };
+
+        // ---- catálogo de comparación -----------------------------------------------------
+        // c(family, label, origin, licence, size, why, extraCss)
+        const c = (f, label, origin, lic, size, why = '', css = '') => ({ f, label, origin, lic, size, why, css });
+        const P = c('Pricedown', 'Pricedown', 'sys', 'typo', 64, 'La del logo «grand theft auto»');
+
+        const GAMES = [
+            { group: 'Lineup por defecto · de GTA III a GTA VI' },
+            {
+                id: 'gta3', name: 'GTA III', year: 2001, cover: 'gta3/GTA3boxcover.jpg', shot: 'gta3/Gta3-pc-walking.jpeg',
+                slots: [{
+                    id: 'title', label: 'Título del juego', text: 'III', fx: 'white', cands: [
+                        c('cmp Bevan', 'Bevan', 'orig', 'ofl', 88, 'Según gta.wiki, la fuente del título de III. Original y libre a la vez.'),
+                        c('cmp Ultra', 'Ultra', 'free', 'apache', 84),
+                        c('cmp Abril', 'Abril Fatface', 'free', 'ofl', 92),
+                        { ...P, size: 96 },
+                    ]
+                }]
+            },
+            {
+                id: 'vc', name: 'Vice City', year: 2002, cover: 'vc/Vice-city-cover.jpg', shot: 'vc/Grand Theft Auto Vice City open world.jpg',
+                slots: [{
+                    id: 'title', label: 'Título del juego', text: 'Vice City', fx: 'vc', cands: [
+                        c('Brush Script MT', 'Brush Script MT', 'sys', 'office', 78, 'El título original es una «BrushScrD» modificada: la misma familia.', 'font-style:italic'),
+                        c('Rage', 'Rage Italic', 'sys', 'office', 70, 'La usa Vice City en el HUD y los créditos iniciales.', 'font-style:italic'),
+                        c('cmp Yellowtail', 'Yellowtail', 'free', 'apache', 72),
+                        c('cmp MrDafoe', 'Mr Dafoe', 'free', 'ofl', 80),
+                        c('cmp Kaushan', 'Kaushan Script', 'free', 'ofl', 64),
+                    ]
+                }]
+            },
+            {
+                id: 'sa', name: 'San Andreas', year: 2004, cover: 'sa/GTASABOX.jpg', shot: 'sa/Gta-sa-screen1.jpg',
+                slots: [{
+                    id: 'title', label: 'Título del juego', text: 'San Andreas', fx: 'sa', cands: [
+                        c('cmp Diploma', 'Diploma', 'orig', 'unclear', 62, 'La fuente del título de SA (archivo de gta.wiki, origen sin identificar).'),
+                        c('Old English Text MT', 'Old English Text MT', 'sys', 'office', 56),
+                        c('cmp Unifraktur', 'UnifrakturMaguntia', 'free', 'ofl', 58),
+                        c('cmp Pirata', 'Pirata One', 'free', 'ofl', 64),
+                        c('cmp Grenze', 'Grenze Gotisch', 'free', 'ofl', 60, '', 'font-weight:800'),
+                        c('cmp Beckett', 'Beckett', 'orig', 'freeware', 60, 'La de los menús de SA, no la del título.'),
+                    ]
+                }]
+            },
+            {
+                id: 'gta4', name: 'GTA IV', year: 2008, cover: 'gta4/Grand Theft Auto IV cover.jpg', shot: 'gta4/Grand Theft Auto IV gameplay.jpg',
+                slots: [{
+                    id: 'title', label: 'Título del juego', text: 'IV', fx: 'white', cands: [
+                        c('cmp CampusGrav', 'a_CampusGrav', 'orig', 'unclear', 96, 'Según gta.wiki, la del título de IV (Arsenal Company, 1996).'),
+                        c('cmp Graduate', 'Graduate', 'free', 'ofl', 90, 'Universitaria, como CampusGrav.'),
+                        c('Rockwell', 'Rockwell Extra Bold', 'sys', 'office', 96, 'WikiGTA la cita para el «IV».', 'font-weight:800'),
+                        c('cmp Clarendon', 'Clarendon Extra Bold', 'free', 'commercial', 90, 'Del archivo de gta.wiki (URW); es la de GTA 1.'),
+                    ]
+                }]
+            },
+            {
+                id: 'gta5', name: 'GTA V', year: 2013, cover: 'gta5/Grand Theft Auto V.png', shot: 'gta5/Grand Theft Auto V Los Santos.jpg',
+                slots: [{
+                    id: 'title', label: 'Título del juego («FIVE» de la cinta)', text: 'FIVE', fx: 'v', cands: [
+                        c('cmp LegalTender', 'Legal Tender', 'orig', 'freeware', 72, 'Según gta.wiki, la del título de V (Iconian Fonts).'),
+                        c('cmp DMSerif', 'DM Serif Display', 'free', 'ofl', 76),
+                        c('cmp Abril', 'Abril Fatface', 'free', 'ofl', 76),
+                        c('Bodoni MT Black', 'Bodoni MT Black', 'sys', 'office', 70),
+                    ]
+                }, {
+                    id: 'script', label: 'Texto secundario (ubicación en el HUD y créditos de V)', text: 'Los Santos', fx: 'white', cands: [
+                        c('cmp SignPainter', 'SignPainter', 'orig', 'commercial', 66, 'House Industries: comercial.'),
+                        c('cmp Pacifico', 'Pacifico', 'free', 'ofl', 56, 'La alternativa libre más parecida.'),
+                        c('cmp Courgette', 'Courgette', 'free', 'ofl', 56),
+                        c('cmp Yellowtail', 'Yellowtail', 'free', 'apache', 64),
+                    ]
+                }]
+            },
+            {
+                id: 'gta6', name: 'GTA VI', year: 2026, cover: 'gta6/Grand Theft Auto VI.png', shot: 'gta6/Grand Theft Auto VI screenshot.png',
+                note: 'El «VI» está dibujado a medida: no hay fuente identificada. Elige la que mejor imite su serif.',
+                slots: [{
+                    id: 'title', label: 'Título del juego', text: 'VI', fx: 'vi', cands: [
+                        c('cmp Abril', 'Abril Fatface', 'free', 'ofl', 104),
+                        c('cmp DMSerif', 'DM Serif Display', 'free', 'ofl', 104),
+                        c('Bodoni MT Black', 'Bodoni MT Black', 'sys', 'office', 96),
+                        c('cmp Ultra', 'Ultra', 'free', 'apache', 92),
+                        c('cmp Bevan', 'Bevan', 'free', 'ofl', 92),
+                    ]
+                }]
+            },
+            { group: 'Timer (común a todos los juegos)' },
+            {
+                id: 'timer', name: 'Dígitos del timer', cover: null,
+                note: 'Pricedown es la fuente del reloj y el dinero en el HUD de III, VC, SA, IV y V, así que es la candidata natural para todos.',
+                slots: [{
+                    id: 'digits', label: 'Dígitos', text: '59:59', fx: 'white', noCtx: true, cands: [
+                        { ...P, size: 92, why: 'La del HUD de toda la saga 3D.' },
+                        c('Bahnschrift', 'Bahnschrift', 'sys', 'office', 80, 'La del timer.html actual.', 'font-weight:700'),
+                        c('cmp BankGothic', 'Bank Gothic', 'orig', 'commercial', 70, 'La de la radio y los menús de SA (Bitstream).'),
+                        c('Barlow Condensed', 'Barlow Condensed', 'sys', 'ofl', 86, 'Tipo DIN, como los subtítulos de IV.', 'font-weight:800'),
+                    ]
+                }]
+            },
+            { group: 'Resto del catálogo (fuera del lineup por defecto)' },
+            {
+                id: 'lcs', name: 'Liberty City Stories', year: 2005, cover: 'lcs/Grand Theft Auto Liberty City Stories box.jpg', shot: 'lcs/GTA LCS Staunton Island screenshot.png',
+                slots: [{
+                    id: 'title', label: 'Título del juego', text: 'Liberty City Stories', fx: 'white', cands: [
+                        c('cmp Aachen', 'Aachen Bold', 'orig', 'unclear', 44, 'Según gta.wiki, la del título de LCS.'),
+                        c('Rockwell', 'Rockwell Extra Bold', 'sys', 'office', 40, '', 'font-weight:800'),
+                        c('cmp Bevan', 'Bevan', 'free', 'ofl', 40),
+                    ]
+                }]
+            },
+            {
+                id: 'vcs', name: 'Vice City Stories', year: 2006, cover: 'vcs/GTA Vice City Stories PSP boxart.jpg',
+                slots: [{
+                    id: 'title', label: 'Título del juego', text: 'Vice City Stories', fx: 'vc', cands: [
+                        c('Brush Script MT', 'Brush Script MT', 'sys', 'office', 60, 'gta.wiki: «rediseñada, parecida a Brush Script MT».', 'font-style:italic'),
+                        c('Rage', 'Rage Italic', 'sys', 'office', 54, '', 'font-style:italic'),
+                        c('cmp Yellowtail', 'Yellowtail', 'free', 'apache', 56),
+                        c('cmp MrDafoe', 'Mr Dafoe', 'free', 'ofl', 62),
+                    ]
+                }]
+            },
+            {
+                id: 'ctw', name: 'Chinatown Wars', year: 2009, cover: 'ctw/ChinatownWars.jpg', shot: 'ctw/Chinatown Wars Cognoscenti 1.jpg',
+                slots: [{
+                    id: 'title', label: 'Título del juego', text: 'Chinatown Wars', fx: 'ctw', cands: [
+                        c('cmp BruceMikita', 'Bruce Mikita', 'orig', 'freeware', 60, 'Según gta.wiki, la del título (Harold Lohner, 2000).'),
+                        c('Luckiest Guy', 'Luckiest Guy', 'sys', 'ofl', 54),
+                    ]
+                }]
+            },
+            {
+                id: 'tlad', name: 'The Lost and Damned', year: 2009, cover: 'tlad/Grand Theft Auto IV coverart.jpg',
+                note: 'El título está dibujado a mano; Mesquite es la de sus menús.',
+                slots: [{
+                    id: 'title', label: 'Título del juego', text: 'The Lost and Damned', fx: 'tlad', cands: [
+                        c('cmp Mesquite', 'Mesquite Std', 'orig', 'commercial', 52, 'Adobe: comercial.'),
+                        c('cmp Rye', 'Rye', 'free', 'ofl', 40, 'Western libre, el mismo aire.'),
+                        c('Stencil', 'Stencil', 'sys', 'office', 44),
+                    ]
+                }]
+            },
+            {
+                id: 'tbogt', name: 'The Ballad of Gay Tony', year: 2009, cover: 'tbogt/The Ballad of Gay Tony cover.jpg',
+                slots: [{
+                    id: 'title', label: 'Título del juego', text: 'The Ballad of Gay Tony', fx: 'tbogt', cands: [
+                        c('Bahnschrift', 'Bahnschrift', 'sys', 'office', 44, 'Basada en DIN, que es la original del título.', 'font-weight:700'),
+                        c('Barlow Condensed', 'Barlow Condensed', 'sys', 'ofl', 50, '', 'font-weight:800'),
+                    ]
+                }]
+            },
+            {
+                id: 'gta2', name: 'GTA 2', year: 1999, cover: 'gta2/GTA2 Box art.jpg', shot: 'gta2/GTA2 PC in-game screenshot.jpg',
+                slots: [{
+                    id: 'title', label: 'Logo', text: 'GTA 2', fx: 'gta2', cands: [
+                        c('cmp Microgramma', 'Microgramma D Ext. Bold', 'orig', 'commercial', 60, 'URW: comercial.'),
+                        c('cmp Michroma', 'Michroma', 'free', 'ofl', 60, 'El clon libre clásico de Microgramma.'),
+                        c('Tomorrow', 'Tomorrow', 'sys', 'ofl', 66, '', 'font-weight:800'),
+                    ]
+                }]
+            },
+            {
+                id: 'gta1', name: 'Grand Theft Auto', year: 1997, cover: 'gta1/GTA - Box Front.jpg', shot: 'gta1/GTA1 PC in-game screenshot.png',
+                note: 'Powerhouse (la del logo) no está disponible gratis.',
+                slots: [{
+                    id: 'title', label: 'Título', text: 'Grand Theft Auto', fx: 'white', cands: [
+                        c('cmp Clarendon', 'Clarendon Extra Bold', 'orig', 'commercial', 44, 'La del texto del logo de GTA 1 (URW).'),
+                        c('Haettenschweiler', 'Haettenschweiler', 'sys', 'office', 60),
+                        c('Impact', 'Impact', 'sys', 'office', 52),
+                    ]
+                }]
+            },
+            {
+                id: 'london69', name: 'London 1969', year: 1999, cover: 'london69/Grand Theft Auto London 1969.jpg',
+                note: 'Artistry JNL (la original) es comercial y no está disponible gratis.',
+                slots: [{
+                    id: 'title', label: 'Título', text: 'London 1969', fx: 'mod', cands: [
+                        c('Cooper Black', 'Cooper Black', 'sys', 'office', 56),
+                        c('Bauhaus 93', 'Bauhaus 93', 'sys', 'office', 58),
+                    ]
+                }]
+            },
+            {
+                id: 'advance', name: 'GTA Advance', year: 2004, cover: 'advance/Grand Theft Auto Advance logo.jpg', shot: 'advance/Grand Theft Auto Advance (title screen).png',
+                slots: [{
+                    id: 'title', label: 'Título', text: 'Advance', fx: 'white', cands: [
+                        c('Rage', 'Rage Italic', 'sys', 'office', 72, 'Según gta.wiki, la original del título.', 'font-style:italic'),
+                    ]
+                }]
+            },
+        ];
+
+        // ---- estado de la página (solo en este navegador) ---------------------------------
+        const KEY = 'gta_font_compare_v1';
+        let ui = { bg: 'dark', ctx: 'on', picks: {} };
+        try { ui = Object.assign(ui, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { }
+        const save = () => { try { localStorage.setItem(KEY, JSON.stringify(ui)); } catch (e) { } };
+
+        // ---- ¿la fuente se ve de verdad? (document.fonts.check miente con las del sistema) --
+        const ctx2d = document.createElement('canvas').getContext('2d');
+        function renders(family, css) {
+            const w = (f) => { ctx2d.font = `${/weight:(\d+)/.exec(css)?.[1] || 400} 40px ${f}`; return ctx2d.measureText('San Andreas 59:59 VI').width; };
+            return w(`"${family}", monospace`) !== w('monospace') || w(`"${family}", serif`) !== w('serif');
+        }
+
+        const esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+        const url = (p) => p ? `url("${encodeURI(p)}")` : 'none';
+
+        function fxCss(fx) {
+            const F = FX[fx] || FX.white;
+            let s = `-webkit-text-stroke:${F.stroke || 0};`;
+            if (F.gradient) {
+                s += `background:${F.gradient};-webkit-background-clip:text;background-clip:text;color:transparent;` +
+                    `filter:drop-shadow(0 0 0 #1b2a6b) drop-shadow(3px 3px 0 #1b2a6b) drop-shadow(0 4px 8px rgba(0,0,0,.5));`;
+            } else {
+                s += `color:${F.color};text-shadow:${F.shadow};`;
+            }
+            return s;
+        }
+
+        function render() {
+            const root = document.getElementById('games');
+            let html = '';
+            for (const g of GAMES) {
+                if (g.group) { html += `<h2 class="group">${esc(g.group)}</h2>`; continue; }
+                html += `<article class="game"><div class="refs"><h3>${esc(g.name)}</h3>` +
+                    (g.year ? `<div class="note">${g.year}</div>` : '') +
+                    (g.cover ? `<img src="${encodeURI(g.cover)}" alt="Carátula de ${esc(g.name)}">` : '') +
+                    (g.note ? `<div class="note">${esc(g.note)}</div>` : '') + `</div><div>`;
+                for (const s of g.slots) {
+                    const key = `${g.id}/${s.id}`;
+                    html += `<div class="slot"><div class="slot-head"><span>${esc(s.label)}</span></div><div class="cands">`;
+                    s.cands.forEach((cd, i) => {
+                        const bg = ui.bg === 'shot' ? url(g.shot || g.cover) : ui.bg === 'cover' ? url(g.cover) : 'none';
+                        const dim = ui.bg === 'dark' ? 'transparent' : 'rgba(0,0,0,.35)';
+                        const ok = renders(cd.f, cd.css);
+                        const [ol, oc] = ORIGIN[cd.origin]; const [ll, lc] = LIC[cd.lic];
+                        const ctx = ui.ctx === 'on' && !s.noCtx;
+                        html += `<button class="cand${ui.picks[key] === i ? ' picked' : ''}" data-key="${key}" data-i="${i}">` +
+                            `<div class="stage" style="background-image:${bg};--dim:${dim}">` +
+                            (ctx ? `<div class="sup">grand theft auto</div>` : '') +
+                            `<div class="sample" style="font-family:'${cd.f}';font-size:${cd.size}px;${fxCss(s.fx)}${cd.css}">${esc(s.text)}</div>` +
+                            (ctx ? `<div class="timer">59:59</div>` : '') +
+                            `</div><div class="meta"><div class="name">${esc(cd.label)}</div>` +
+                            `<div class="tags"><span class="tag ${oc}">${ol}</span><span class="tag ${lc}">${ll}</span></div>` +
+                            (ok ? '' : `<div class="missing">No se está viendo: falta la fuente o el CSS generado</div>`) +
+                            (cd.why ? `<div class="why">${esc(cd.why)}</div>` : '') + `</div></button>`;
+                    });
+                    html += `</div></div>`;
+                }
+                html += `</div></article>`;
+            }
+            root.innerHTML = html;
+            document.querySelectorAll('[data-seg]').forEach((seg) => seg.querySelectorAll('button').forEach((b) =>
+                b.classList.toggle('on', ui[seg.dataset.seg] === b.dataset.v)));
+            summary();
+        }
+
+        function summary() {
+            const lines = [];
+            for (const g of GAMES) {
+                if (g.group) continue;
+                for (const s of g.slots) {
+                    const i = ui.picks[`${g.id}/${s.id}`];
+                    const cd = i == null ? null : s.cands[i];
+                    lines.push(`${g.name} · ${s.label}: ${cd ? `${cd.label} (${ORIGIN[cd.origin][0]}, ${LIC[cd.lic][0]})` : '— sin elegir —'}`);
+                }
+            }
+            document.getElementById('out').value = lines.join('\n');
+        }
+
+        document.addEventListener('click', (e) => {
+            const cand = e.target.closest('.cand');
+            if (cand) {
+                const k = cand.dataset.key, i = +cand.dataset.i;
+                ui.picks[k] = ui.picks[k] === i ? undefined : i;
+                save(); render(); return;
+            }
+            const b = e.target.closest('[data-seg] button');
+            if (b) { ui[b.parentElement.dataset.seg] = b.dataset.v; save(); render(); }
+        });
+        document.getElementById('copy').onclick = async () => {
+            const t = document.getElementById('out');
+            try { await navigator.clipboard.writeText(t.value); } catch (e) { t.select(); document.execCommand('copy'); }
+        };
+        document.getElementById('clear').onclick = () => { ui.picks = {}; save(); render(); };
+
+        // Las fuentes embebidas solo se descargan cuando algo las usa, y document.fonts.ready
+        // puede resolverse antes de eso: se piden todas explícitamente y luego se mide.
+        render();
+        const families = [...new Set(GAMES.flatMap((g) => (g.slots || []).flatMap((s) => s.cands.map((cd) => cd.f))))];
+        Promise.all(families.map((f) => document.fonts.load(`40px "${f}"`).catch(() => { }))).then(render);
+    </script>
+</body>
+
+</html>

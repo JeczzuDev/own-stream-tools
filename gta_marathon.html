@@ -1,0 +1,2021 @@
+<!DOCTYPE html>
+<!--
+=====================================================================
+  Maratón Saga GTA — timer de maratón  ·  single-file OBS browser source
+=====================================================================
+  Spec: specs/gta-marathon-timer.md
+
+  1 hora por juego, 5 minutos de pausa entre juegos, cuenta atrás antes de
+  empezar. Cada juego se identifica por su icono oficial (a la derecha de
+  «grand theft auto» en Pricedown) y por el color de la sombra.
+
+  VISTAS (por URL)
+    gta_marathon.html                 INLINE (por defecto): overlay arriba y panel
+                                      debajo, en un solo documento. Browser Source
+                                      de 1920×1800 y recortar 720 px por abajo.
+    gta_marathon.html?panel=off       solo el overlay, transparente (1920×1080)
+    gta_marathon.html?control=1       solo el panel (Docks > Custom Browser Docks)
+    gta_marathon.html?demo=themes     laboratorio: todos los juegos a la vez
+    ?id=x                             maratón independiente (otro estado)
+    ?stageh=60                        % de alto que ocupa el overlay en inline
+
+    Para pasar parámetros en OBS hay que desmarcar «Archivo local» y escribir
+    la URL file:///D:/…/gta_marathon.html?panel=off a mano.
+
+  ESTADO
+    Todo deriva de timestamps ({ running, since, base, extra }), nunca de un
+    contador por segundo. resolve(state, now) es una función pura que aplica
+    las transiciones automáticas (sesión → pausa → preparados) en el instante
+    exacto en que tocaban, así que refrescar, cambiar de escena o reabrir OBS
+    retoma el punto exacto. Todas las vistas pintan el estado resuelto; solo
+    el panel lo guarda, de modo que el display no escribe nunca y no puede
+    pisar una edición del panel.
+
+  ICONOS
+    references/gta/icons/<id>.png, generados con tools/extract-gta-icons.mjs.
+    No están en el repo (marcas de Rockstar): ver references/gta/SOURCES.md.
+    Si falta uno, se ve el título del juego en su lugar y el panel avisa.
+
+  OBS: sin <select>, sin <input type=color>, sin confirm() — fallan dentro de
+  OBS. Todo son botones, texto y números.
+-->
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Maratón GTA · OBS</title>
+    <style>
+        :root {
+            --gta: 'Pricedown', 'Pricedown Bl', Impact, sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            background: transparent;
+            /* OBS composites the alpha — never paint a background here */
+            overflow: hidden;
+        }
+
+        /* ===== stage: a fixed 1920×1080 design canvas, scaled to fit ======== */
+        #stage {
+            position: fixed;
+            inset: 0;
+            overflow: hidden;
+            pointer-events: none;
+        }
+
+        .canvas {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 1920px;
+            height: 1080px;
+            transform-origin: 0 0;
+        }
+
+        .comp {
+            position: absolute;
+            inset: 0;
+            transition: opacity 300ms linear;
+        }
+
+        .block {
+            position: absolute;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .block.full {
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+        }
+
+        .series {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            font-weight: 800;
+            letter-spacing: .14em;
+            color: #fff;
+            white-space: nowrap;
+            text-shadow: 0 3px 8px rgba(0, 0, 0, .7);
+        }
+
+        .titlerow {
+            display: flex;
+            align-items: center;
+        }
+
+        .gta,
+        .hero-title,
+        .hero-sub,
+        .label,
+        .bigtext,
+        .status {
+            font-family: var(--gta);
+            color: #fff;
+            white-space: nowrap;
+            paint-order: stroke fill;
+        }
+
+        .gta {
+            line-height: .82;
+            -webkit-text-stroke: var(--stroke) #000;
+            text-shadow: var(--sh);
+        }
+
+        .gta.stack {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .gta.stack span:nth-child(2) {
+            padding-left: .55em;
+        }
+
+        .hero-title,
+        .hero-sub,
+        .label,
+        .status {
+            line-height: 1;
+            -webkit-text-stroke: var(--lstroke) #000;
+            text-shadow: var(--sh);
+        }
+
+        .timer,
+        .bigtext {
+            font-family: var(--gta);
+            color: #fff;
+            line-height: .9;
+            white-space: nowrap;
+            -webkit-text-stroke: var(--tstroke) #000;
+            paint-order: stroke fill;
+            text-shadow: var(--tsh);
+        }
+
+        /* Fixed-width digit cells: Pricedown has no 'tnum', so without this the
+           timer wobbles every second. Width measured at boot (--dw). */
+        .timer .d {
+            display: inline-block;
+            width: var(--dw, .56em);
+            text-align: center;
+        }
+
+        .status {
+            display: flex;
+            align-items: center;
+            gap: .35em;
+        }
+
+        .paused {
+            font-family: var(--gta);
+            color: #fff;
+            background: #c62828;
+            border: 4px solid #000;
+            border-radius: 12px;
+            padding: .05em .45em .12em;
+            line-height: 1;
+            box-shadow: 0 6px 14px rgba(0, 0, 0, .5);
+        }
+
+        /* icon with a text fallback when the PNG is missing */
+        .iconwrap {
+            display: flex;
+            align-items: center;
+        }
+
+        .iconwrap img {
+            display: block;
+            object-fit: contain;
+        }
+
+        .iconwrap .icon-t {
+            display: none;
+            font-family: var(--gta);
+            color: #fff;
+            -webkit-text-stroke: var(--stroke) #000;
+            paint-order: stroke fill;
+            text-shadow: var(--sh);
+            white-space: nowrap;
+        }
+
+        .iconwrap.noimg img {
+            display: none;
+        }
+
+        .iconwrap.noimg .icon-t {
+            display: block;
+        }
+
+        .lineup {
+            display: flex;
+            align-items: flex-end;
+        }
+
+        .chip {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .chip img {
+            display: block;
+            object-fit: contain;
+            filter: drop-shadow(0 4px 6px rgba(0, 0, 0, .65));
+            transition: transform 300ms;
+        }
+
+        .chip .chip-t {
+            display: none;
+            font-family: var(--gta);
+            color: #fff;
+            font-size: 30px;
+            -webkit-text-stroke: 4px #000;
+            paint-order: stroke fill;
+        }
+
+        .chip.noimg img {
+            display: none;
+        }
+
+        .chip.noimg .chip-t {
+            display: block;
+        }
+
+        .chip .bar {
+            height: 8px;
+            width: 70%;
+            border-radius: 4px;
+            background: var(--c);
+            border: 2px solid #000;
+            opacity: 0;
+        }
+
+        .chip.current img {
+            transform: scale(1.18);
+        }
+
+        .chip.current .bar {
+            opacity: 1;
+        }
+
+        .chip.played img,
+        .chip.played .chip-t {
+            opacity: .38;
+            filter: grayscale(.7) drop-shadow(0 4px 6px rgba(0, 0, 0, .65));
+        }
+
+        .chip .check {
+            display: none;
+            position: absolute;
+            top: -10px;
+            right: -14px;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: #2ecc71;
+            border: 4px solid #000;
+            color: #000;
+            font: 900 24px/32px 'Segoe UI', sans-serif;
+            text-align: center;
+        }
+
+        .chip.played .check {
+            display: block;
+        }
+
+        /* ===== view switching ============================================ */
+        #control {
+            display: none;
+        }
+
+        body[data-view="control"] #control,
+        body[data-view="inline"] #control {
+            display: block;
+        }
+
+        body[data-view="inline"] {
+            display: flex;
+            flex-direction: column;
+        }
+
+        body[data-view="inline"] #stage {
+            position: relative;
+            inset: auto;
+            flex: none;
+            height: var(--stage-h, 60vh);
+            width: 100%;
+        }
+
+        body[data-view="inline"] #control {
+            flex: 1 1 auto;
+            min-height: 0;
+            overflow-y: auto;
+        }
+
+        body[data-view="inline"] [data-onair-sec] {
+            display: none;
+        }
+
+        body[data-view="control"],
+        body[data-view="demo"] {
+            background: #0b0d18;
+        }
+
+        body[data-view="control"] #stage {
+            position: absolute;
+        }
+
+        body[data-view="demo"] #stage {
+            display: none;
+        }
+
+        /* ===== panel ===================================================== */
+        #control {
+            background: #0e1020;
+            color: #e9ecf5;
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            font-size: 14px;
+            padding: 10px;
+            border-top: 2px solid #2a2f4d;
+        }
+
+        .ctl-wrap {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            max-width: 860px;
+            margin: 0 auto;
+        }
+
+        .sec {
+            background: #151834;
+            border: 1px solid #2a2f4d;
+            border-radius: 10px;
+            padding: 10px 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .sec-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            font-weight: 700;
+            font-size: 12px;
+            letter-spacing: .09em;
+            text-transform: uppercase;
+            color: #8f9ad4;
+        }
+
+        .sub-head {
+            font-size: 11px;
+            letter-spacing: .08em;
+            text-transform: uppercase;
+            color: #6f78a3;
+            margin-top: 4px;
+        }
+
+        .row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .row.big button {
+            flex: 1 1 200px;
+            font-size: 19px;
+            padding: 14px 16px;
+        }
+
+        .lbl {
+            color: #98a0c8;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: .05em;
+        }
+
+        .lbl.w {
+            min-width: 110px;
+        }
+
+        .unit {
+            color: #6f78a3;
+            font-size: 12px;
+        }
+
+        .hint {
+            color: #7f88b5;
+            font-size: 12px;
+            line-height: 1.45;
+        }
+
+        .ok {
+            color: #4ee08a;
+        }
+
+        .warn {
+            color: #ffb020;
+        }
+
+        .bad {
+            color: #ff8a6a;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        button {
+            font: inherit;
+            color: #e9ecf5;
+            background: #23284d;
+            border: 1px solid #39406e;
+            border-radius: 8px;
+            padding: 9px 12px;
+            cursor: pointer;
+            min-height: 40px;
+        }
+
+        button:hover:not(:disabled) {
+            background: #2d3363;
+        }
+
+        button:active:not(:disabled) {
+            transform: translateY(1px);
+        }
+
+        button:disabled {
+            opacity: .35;
+            cursor: default;
+        }
+
+        .btn.sm {
+            padding: 7px 10px;
+            min-height: 34px;
+            font-size: 13px;
+        }
+
+        .btn.go {
+            background: #0f7b3f;
+            border-color: #17a557;
+        }
+
+        .btn.go:hover:not(:disabled) {
+            background: #14994e;
+        }
+
+        .btn.stop {
+            background: #8c2a24;
+            border-color: #c23b32;
+        }
+
+        .btn.stop:hover:not(:disabled) {
+            background: #a83029;
+        }
+
+        .btn.armed {
+            background: #d35400;
+            border-color: #ff8a3d;
+        }
+
+        input[type="text"],
+        input[type="number"] {
+            font: inherit;
+            color: #e9ecf5;
+            background: #0b0d1c;
+            border: 1px solid #39406e;
+            border-radius: 8px;
+            padding: 8px 10px;
+            min-height: 38px;
+        }
+
+        input[type="range"] {
+            flex: 1 1 110px;
+            min-width: 90px;
+            accent-color: #5b6bff;
+        }
+
+        .seg {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .seg button {
+            background: #1b1f3d;
+            border-color: #333a66;
+            font-size: 13px;
+            padding: 7px 11px;
+            min-height: 34px;
+        }
+
+        .seg button.on {
+            background: #3d49b8;
+            border-color: #6b78ff;
+            font-weight: 700;
+        }
+
+        .swatch {
+            width: 46px;
+            height: 30px;
+            min-height: 30px;
+            border-radius: 6px;
+            border: 2px solid #4b5290;
+            padding: 0;
+        }
+
+        .phase-badge {
+            font-size: 12px;
+            letter-spacing: 0;
+            text-transform: none;
+            padding: 2px 10px;
+            border-radius: 999px;
+            background: #23284d;
+            color: #e9ecf5;
+        }
+
+        .status-grid {
+            display: grid;
+            grid-template-columns: max-content 1fr;
+            gap: 4px 14px;
+            font-size: 14px;
+        }
+
+        .status-grid .k {
+            color: #98a0c8;
+        }
+
+        /* lineup editor */
+        .lu-list {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .lu-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: #1b1f3d;
+            border: 1px solid #2c3260;
+            border-radius: 8px;
+            padding: 4px 6px 4px 10px;
+        }
+
+        .lu-row.locked {
+            opacity: .7;
+        }
+
+        .lu-row.current {
+            border-color: #6b78ff;
+        }
+
+        .lu-n {
+            width: 18px;
+            color: #6f78a3;
+            font-weight: 700;
+        }
+
+        .lu-ic {
+            width: 64px;
+            height: 30px;
+            object-fit: contain;
+            background: #2a2f55;
+            border-radius: 4px;
+        }
+
+        .lu-t {
+            flex: 1 1 auto;
+        }
+
+        .lu-c {
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            border: 1px solid #000;
+            flex: none;
+        }
+
+        .lu-st {
+            font-size: 12px;
+            color: #8f9ad4;
+            min-width: 70px;
+            text-align: right;
+        }
+
+        .lu-row button {
+            min-height: 30px;
+            padding: 3px 9px;
+            font-size: 13px;
+        }
+
+        .lu-group {
+            font-size: 11px;
+            color: #6f78a3;
+            text-transform: uppercase;
+            letter-spacing: .08em;
+            margin-top: 6px;
+        }
+
+        .chips-sel {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .chips-sel button {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            min-height: 32px;
+            padding: 4px 10px;
+            font-size: 13px;
+            background: #1b1f3d;
+        }
+
+        .chips-sel button.on {
+            background: #3d49b8;
+            border-color: #6b78ff;
+        }
+
+        .chips-sel i {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            border: 1px solid #000;
+            display: inline-block;
+        }
+
+        /* 16:9 preview frames (panel + demo); checkerboard shows transparency */
+        .pframe {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            overflow: hidden;
+            border-radius: 8px;
+            border: 1px solid #2a2f4d;
+            background-color: #12152b;
+            background-image:
+                linear-gradient(45deg, #1c2039 25%, transparent 25%),
+                linear-gradient(-45deg, #1c2039 25%, transparent 25%),
+                linear-gradient(45deg, transparent 75%, #1c2039 75%),
+                linear-gradient(-45deg, transparent 75%, #1c2039 75%);
+            background-size: 18px 18px;
+            background-position: 0 0, 0 9px, 9px -9px, -9px 0;
+        }
+
+        .pframe.shot {
+            background: #12152b center / cover no-repeat;
+        }
+
+        .hb {
+            font-size: 12px;
+            letter-spacing: 0;
+            text-transform: none;
+        }
+
+        /* ===== color modal (native <input type=color> is invisible in OBS) == */
+        .modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(4, 6, 16, .72);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 50;
+            padding: 16px;
+        }
+
+        .modal-card {
+            background: #151834;
+            border: 1px solid #39406e;
+            border-radius: 12px;
+            width: min(420px, 96vw);
+            max-height: 88vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            color: #e9ecf5;
+            font-family: 'Segoe UI', system-ui, sans-serif;
+        }
+
+        .modal-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 14px;
+            border-bottom: 1px solid #2a2f4d;
+            font-weight: 700;
+        }
+
+        .modal-body {
+            padding: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            overflow-y: auto;
+        }
+
+        .color-preview {
+            width: 60px;
+            height: 38px;
+            border-radius: 8px;
+            border: 2px solid #4b5290;
+        }
+
+        .color-sliders {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .color-sliders label {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: #98a0c8;
+            font-size: 12px;
+        }
+
+        .color-palette {
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            gap: 6px;
+        }
+
+        .pal {
+            height: 30px;
+            min-height: 30px;
+            border-radius: 6px;
+            border: 1px solid #00000055;
+            padding: 0;
+        }
+
+        /* ===== demo (?demo=themes) ======================================== */
+        #demo {
+            display: none;
+        }
+
+        body[data-view="demo"] #demo {
+            display: block;
+            color: #e9ecf5;
+            font: 14px/1.45 'Segoe UI', system-ui, sans-serif;
+            padding: 16px 20px 60px;
+        }
+
+        .demo-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(520px, 1fr));
+            gap: 14px;
+            margin-top: 12px;
+        }
+
+        .demo-grid figure {
+            margin: 0;
+        }
+
+        .demo-grid figcaption {
+            color: #8f9ad4;
+            font-size: 12px;
+            margin-top: 4px;
+        }
+    </style>
+</head>
+
+<body>
+    <!-- ===== DISPLAY (lo que ve OBS) ===== -->
+    <div id="stage">
+        <div class="canvas" data-stage-canvas>
+            <div class="comp" data-comp></div>
+        </div>
+    </div>
+
+    <!-- ===== LABORATORIO (?demo=themes) ===== -->
+    <div id="demo"></div>
+
+    <!-- ===== PANEL DEL OPERADOR ===== -->
+    <div id="control">
+        <div class="ctl-wrap">
+
+            <div class="sec" data-onair-sec>
+                <div class="sec-head"><span>En el aire</span><span class="hb" data-hb></span></div>
+                <div class="pframe" data-onair></div>
+                <div class="hint" data-hb-hint></div>
+            </div>
+
+            <div class="sec">
+                <div class="sec-head"><span>Transporte</span><span class="phase-badge" data-phase-badge></span></div>
+                <div class="row big"><button class="btn go" data-main>▶ Empezar maratón</button></div>
+                <div class="row">
+                    <button class="btn sm" data-adj="-60">−1 m</button>
+                    <button class="btn sm" data-adj="60">+1 m</button>
+                    <button class="btn sm" data-adj="300">+5 m</button>
+                    <button class="btn sm" data-end-session>⏭ Terminar sesión ahora</button>
+                    <button class="btn sm" data-skip-break>⏭ Saltar pausa</button>
+                    <button class="btn sm" data-back-session>↩ Volver a la sesión (+5 min)</button>
+                </div>
+                <div class="row">
+                    <button class="btn sm stop" data-confirm="resetRun">⟲ Reiniciar maratón</button>
+                    <span class="hint">Vuelve al inicio, pero conserva el lineup, los textos y el aspecto.</span>
+                </div>
+                <div class="hint">Espacio = botón principal · N = siguiente / saltar · + / − = ±1 min</div>
+            </div>
+
+            <div class="sec">
+                <div class="sec-head">Estado</div>
+                <div class="status-grid" data-status></div>
+            </div>
+
+            <div class="sec">
+                <div class="sec-head"><span>Lineup</span><span class="hint" data-total></span></div>
+                <div class="lu-list" data-lineup></div>
+                <div class="sub-head">Disponibles</div>
+                <div class="lu-list" data-available></div>
+                <div class="hint" data-icon-warn></div>
+            </div>
+
+            <div class="sec">
+                <div class="sec-head">Maratón</div>
+                <div class="row"><span class="lbl w">Título</span><input type="text" data-cfg="marathon.title" style="flex:1 1 220px"></div>
+                <div class="row"><span class="lbl w">Subtítulo</span><input type="text" data-cfg="marathon.subtitle" style="flex:1 1 220px"></div>
+                <div class="row"><span class="lbl w">Nombre corto</span><input type="text" data-cfg="marathon.short" style="flex:1 1 220px"></div>
+                <div class="row">
+                    <span class="lbl w">Empieza a las</span>
+                    <input type="text" data-target-time placeholder="21:00" style="width:90px">
+                    <span class="lbl">Fecha</span>
+                    <input type="text" data-target-date placeholder="AAAA-MM-DD (opcional)" style="width:190px">
+                    <button class="btn sm" data-date-clear>Sin fecha</button>
+                </div>
+                <div class="hint" data-target-echo></div>
+                <div class="row">
+                    <span class="lbl w">Sesión</span><input type="number" min="0.1" step="any" data-dur="session" style="width:90px"><span class="unit">min</span>
+                    <span class="lbl">Pausa</span><input type="number" min="0.1" step="any" data-dur="break" style="width:90px"><span class="unit">min</span>
+                </div>
+                <div class="hint">Para ensayar, pon por ejemplo 1 min de sesión y 0.33 de pausa (20 s).</div>
+            </div>
+
+            <div class="sec">
+                <div class="sec-head">Disposición</div>
+                <div class="row"><span class="lbl w">Antes de empezar</span><div class="seg" data-seg="layout.idle"><button data-val="full">Centrado</button><button data-val="compact">Borde</button></div></div>
+                <div class="row"><span class="lbl w">Jugando</span><div class="seg" data-seg="layout.session"><button data-val="full">Centrado</button><button data-val="compact">Borde</button></div></div>
+                <div class="row"><span class="lbl w">Pausa</span><div class="seg" data-seg="layout.break"><button data-val="full">Centrado</button><button data-val="compact">Borde</button></div></div>
+                <div class="row"><span class="lbl w">Preparados</span><div class="seg" data-seg="layout.ready"><button data-val="full">Centrado</button><button data-val="compact">Borde</button></div></div>
+                <div class="row"><span class="lbl w">Terminada</span><div class="seg" data-seg="layout.finished"><button data-val="full">Centrado</button><button data-val="compact">Borde</button></div></div>
+
+                <div class="sub-head">Posición del modo «Borde» (para todos los juegos)</div>
+                <div class="seg" data-anchor="global">
+                    <button data-val="left-top">↖ Arriba izq.</button><button data-val="left-center">← Centro izq.</button><button data-val="left-bottom">↙ Abajo izq.</button>
+                    <button data-val="right-top">↗ Arriba der.</button><button data-val="right-center">→ Centro der.</button><button data-val="right-bottom">↘ Abajo der.</button>
+                </div>
+                <div class="row">
+                    <span class="lbl">X</span><input type="number" step="5" data-pos="global.dx" style="width:84px"><span class="unit">px</span>
+                    <span class="lbl">Y</span><input type="number" step="5" data-pos="global.dy" style="width:84px"><span class="unit">px</span>
+                    <span class="lbl">Escala</span><input type="range" min="0.5" max="1.8" step="0.05" data-pos="global.scale"><span class="unit" data-scale-echo="global"></span>
+                </div>
+                <div class="hint">Cada juego puede tener su propia posición en «Juegos y colores».</div>
+
+                <div class="sub-head">Aspecto (común a todos los juegos)</div>
+                <div class="row"><span class="lbl w">«grand theft auto»</span><div class="seg" data-seg="look.titleLayout"><button data-val="stack">Apilado</button><button data-val="line">En una línea</button></div></div>
+                <div class="row"><span class="lbl w">Sombra</span><div class="seg" data-seg="look.shadowBlur"><button data-val="0">Dura</button><button data-val="3">Media</button><button data-val="7">Suave</button></div>
+                    <span class="lbl">Desplaz.</span><div class="seg" data-seg="look.shadowOffset"><button data-val="4">4</button><button data-val="7">7</button><button data-val="11">11</button></div></div>
+                <div class="row"><span class="lbl w">Timer</span><div class="seg" data-seg="look.timerSize"><button data-val="m">Grande</button><button data-val="l">Muy grande</button></div>
+                    <span class="lbl">Sombra de color</span><div class="seg" data-seg="look.timerShadow"><button data-val="true">Sí</button><button data-val="false">No</button></div></div>
+                <div class="row"><span class="lbl w">Banner fin de hora</span><div class="seg" data-seg="look.banner"><button data-val="true">Sí</button><button data-val="false">No</button></div>
+                    <span class="lbl">Color neutro</span><button class="swatch" data-sw-neutral title="Sombra de las pantallas sin juego (antes de empezar y al terminar)"></button></div>
+            </div>
+
+            <div class="sec">
+                <div class="sec-head"><span>Juegos y colores</span><span class="hint" data-font-status></span></div>
+                <div class="chips-sel" data-game-chips></div>
+                <div class="row">
+                    <span class="lbl">Vista previa</span>
+                    <div class="seg" data-prev-layout><button data-val="full">Centrado</button><button data-val="compact">Borde</button></div>
+                    <span class="hint">Solo aquí: nunca sale al aire.</span>
+                </div>
+                <div class="pframe" data-preview></div>
+                <div class="row">
+                    <span class="lbl">Título</span><input type="text" data-game-title style="flex:1 1 200px">
+                    <span class="lbl">Color</span><button class="swatch" data-sw-game></button>
+                    <button class="btn sm" data-game-color-reset>Color original</button>
+                </div>
+                <div class="row">
+                    <span class="lbl">Posición en «Borde»</span>
+                    <div class="seg" data-game-pos-mode><button data-val="global">La de todos</button><button data-val="own">Propia de este juego</button></div>
+                </div>
+                <div data-game-pos-own>
+                    <div class="seg" data-anchor="game">
+                        <button data-val="left-top">↖</button><button data-val="left-center">←</button><button data-val="left-bottom">↙</button>
+                        <button data-val="right-top">↗</button><button data-val="right-center">→</button><button data-val="right-bottom">↘</button>
+                    </div>
+                    <div class="row" style="margin-top:8px">
+                        <span class="lbl">X</span><input type="number" step="5" data-pos="game.dx" style="width:84px">
+                        <span class="lbl">Y</span><input type="number" step="5" data-pos="game.dy" style="width:84px">
+                        <span class="lbl">Escala</span><input type="range" min="0.5" max="1.8" step="0.05" data-pos="game.scale"><span class="unit" data-scale-echo="game"></span>
+                    </div>
+                </div>
+                <div class="hint" data-game-asset></div>
+            </div>
+
+            <div class="sec">
+                <div class="sec-head">Textos de pantalla</div>
+                <div data-texts></div>
+            </div>
+
+            <div class="sec">
+                <div class="sec-head">OBS y sincronía</div>
+                <div class="hint" data-sync-info></div>
+                <div class="row">
+                    <input type="text" data-display-url readonly style="flex:1 1 260px">
+                    <button class="btn sm" data-copy-url>Copiar</button>
+                </div>
+                <div class="hint">URL del overlay limpio (sin panel). En OBS hay que <b>desmarcar «Archivo local»</b> y pegarla en
+                    el campo URL; con la casilla marcada OBS no admite parámetros.</div>
+                <div class="row">
+                    <button class="btn sm" data-open-swap>Abrir solo el display</button>
+                    <button class="btn sm" data-open-demo>Abrir laboratorio de temas</button>
+                    <button class="btn sm stop" data-confirm="resetAll">Restablecer todo</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== Color picker ===== -->
+    <div class="modal hidden" data-color-modal>
+        <div class="modal-card">
+            <div class="modal-head">
+                <span data-color-title>Color</span>
+                <button class="btn sm" data-color-close>✕</button>
+            </div>
+            <div class="modal-body">
+                <div class="row">
+                    <div class="color-preview" data-color-preview></div>
+                    <input type="text" data-color-hex maxlength="7" placeholder="#RRGGBB" style="width:130px">
+                </div>
+                <div class="color-sliders">
+                    <label>R <input type="range" min="0" max="255" data-rgb-r></label>
+                    <label>G <input type="range" min="0" max="255" data-rgb-g></label>
+                    <label>B <input type="range" min="0" max="255" data-rgb-b></label>
+                </div>
+                <div class="color-palette" data-color-palette></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        'use strict';
+
+        /* ================================================================
+           Config & view
+           ================================================================ */
+        const PARAMS = new URLSearchParams(location.search);
+        const ID = (PARAMS.get('id') || 'main').replace(/[^\w-]/g, '') || 'main';
+        const KEY = 'gtam_state_' + ID;
+        const HB_KEY = 'gtam_hb_' + ID;
+        const CH_NAME = 'gtam_ch_' + ID;
+        const POLL_MS = 400;
+        const HB_MS = 2000;
+        const TICK_MS = 200;
+        const BANNER_MS = 4000;
+        const ICON_BASE = 'references/gta/icons/';
+        const REF_BASE = 'references/gta/';
+
+        const DEMO = (PARAMS.get('demo') || '').toLowerCase() === 'themes';
+        const PANEL_OFF = ['off', '0', 'no', 'none', 'false', 'hide'].includes((PARAMS.get('panel') || '').toLowerCase());
+        const VIEW = DEMO ? 'demo' : PARAMS.has('control') ? 'control' : (PANEL_OFF ? 'display' : 'inline');
+        document.body.dataset.view = VIEW;
+        const IS_PANEL = VIEW === 'inline' || VIEW === 'control';
+        const IS_DISPLAY = VIEW === 'inline' || VIEW === 'display';
+
+        // The overlay never scrolls; the panel and the lab must.
+        if (VIEW === 'control' || VIEW === 'demo') {
+            document.documentElement.style.overflow = 'auto';
+            document.body.style.overflow = 'visible';
+            document.body.style.height = 'auto';
+            document.body.style.minHeight = '100%';
+        }
+        if (PARAMS.get('stageh')) {
+            document.documentElement.style.setProperty('--stage-h', parseFloat(PARAMS.get('stageh')) + 'vh');
+        }
+
+        const $ = (sel, root = document) => root.querySelector(sel);
+        const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+        const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+        const clone = (o) => JSON.parse(JSON.stringify(o));
+        const pad = (n, w = 2) => String(Math.floor(Math.abs(n))).padStart(w, '0');
+
+        /* ================================================================
+           Catalogue (spec §3, colours §4.3)
+           ================================================================ */
+        const CATALOG = [
+            { id: 'gta1', title: 'Grand Theft Auto', year: 1997, group: 'main', color: '#B94C3E', shot: 'gta1/GTA1 PC in-game screenshot.png' },
+            { id: 'gta2', title: 'GTA 2', year: 1999, group: 'main', color: '#B02B31', shot: 'gta2/GTA2 PC in-game screenshot.jpg' },
+            { id: 'gta3', title: 'GTA III', year: 2001, group: 'main', color: '#F2C230', shot: 'gta3/Gta3-pc-walking.jpeg' },
+            { id: 'vc', title: 'Vice City', year: 2002, group: 'main', color: '#E876A9', shot: 'vc/Grand Theft Auto Vice City open world.jpg' },
+            { id: 'sa', title: 'San Andreas', year: 2004, group: 'main', color: '#2E9B3E', shot: 'sa/Gta-sa-screen1.jpg' },
+            { id: 'gta4', title: 'GTA IV', year: 2008, group: 'main', color: '#6E7F8F', shot: 'gta4/Grand Theft Auto IV gameplay.jpg' },
+            { id: 'gta5', title: 'GTA V', year: 2013, group: 'main', color: '#3F681A', shot: 'gta5/Grand Theft Auto V Los Santos.jpg' },
+            { id: 'gta6', title: 'GTA VI', year: 2026, group: 'main', color: '#FF8A3D', shot: 'gta6/Grand Theft Auto VI screenshot.png' },
+            { id: 'london69', title: 'London 1969', year: 1999, group: 'spin', color: '#244780', shot: null },
+            { id: 'advance', title: 'GTA Advance', year: 2004, group: 'spin', color: '#00893A', shot: 'advance/Grand Theft Auto Advance (title screen).png' },
+            { id: 'lcs', title: 'Liberty City Stories', year: 2005, group: 'spin', color: '#CB1F27', shot: 'lcs/GTA LCS Staunton Island screenshot.png' },
+            { id: 'vcs', title: 'Vice City Stories', year: 2006, group: 'spin', color: '#3C95B5', shot: null },
+            { id: 'ctw', title: 'Chinatown Wars', year: 2009, group: 'spin', color: '#D35E22', shot: 'ctw/Chinatown Wars Cognoscenti 1.jpg' },
+            { id: 'tlad', title: 'The Lost and Damned', year: 2009, group: 'dlc', color: '#355E75', shot: null },
+            { id: 'tbogt', title: 'The Ballad of Gay Tony', year: 2009, group: 'dlc', color: '#673282', shot: null },
+        ];
+        const GROUPS = { main: 'Principales', spin: 'Spin-offs', dlc: 'Expansiones de IV' };
+        const BY_ID = Object.fromEntries(CATALOG.map((g) => [g.id, g]));
+
+        const TEXT_LABELS = {
+            startsIn: 'Antes de empezar (encima de la cuenta atrás)',
+            soon: 'Al llegar a la hora',
+            breakLabel: 'Pausa',
+            upNext: 'Siguiente juego',
+            ready: 'Preparados',
+            finished: 'Maratón terminada',
+            hourDone: 'Banner de fin de hora',
+            paused: 'Pausa de emergencia',
+        };
+
+        /* ================================================================
+           State
+           ================================================================ */
+        function defaultState() {
+            return {
+                v: 1,
+                phase: 'idle',                     // idle | session | break | ready | finished
+                idx: 0,                            // lineup index: game playing / just played (break) / about to start (ready)
+                run: { running: false, since: 0, base: 0, extra: 0 },   // ms; extra = ±min added to this phase
+                phaseStart: 0,                     // epoch the current phase began (exact, not detection time)
+                startedAt: 0,                      // epoch the marathon started
+                lastDone: null,                    // { idx, at } last session finished (for the banner)
+                durations: { session: 3600, break: 300 },   // seconds
+                target: { time: '21:00', date: '', epoch: 0 },
+                lineup: ['gta3', 'vc', 'sa', 'gta4', 'gta5', 'gta6'],
+                games: { titles: {}, colors: {} },          // overrides of the catalogue
+                marathon: { title: 'MARATÓN SAGA GTA', subtitle: 'Desde GTA III a GTA VI', short: 'MARATÓN SAGA GTA' },
+                texts: {
+                    startsIn: 'EMPIEZA EN', soon: 'EN BREVE', breakLabel: 'PAUSA', upNext: 'A continuación',
+                    ready: 'PREPARADOS', finished: '¡MARATÓN COMPLETADA!', hourDone: '¡HORA COMPLETADA!', paused: 'PAUSADO',
+                },
+                layout: { idle: 'full', session: 'compact', break: 'full', ready: 'full', finished: 'full' },
+                compact: { anchor: 'right-center', dx: 0, dy: 0, scale: 1, perGame: {} },
+                look: {
+                    titleLayout: 'stack', shadowBlur: 3, shadowOffset: 7,
+                    timerShadow: true, timerSize: 'm', banner: true, neutralColor: '#000000',
+                },
+                rev: 0,
+            };
+        }
+
+        // Deep merge so a state saved by an older version still boots with every field.
+        function merge(base, over) {
+            if (!over || typeof over !== 'object') return base;
+            const out = Array.isArray(base) ? base.slice() : Object.assign({}, base);
+            for (const k of Object.keys(over)) {
+                const b = out[k], o = over[k];
+                out[k] = (b && o && typeof b === 'object' && typeof o === 'object' && !Array.isArray(b) && !Array.isArray(o))
+                    ? merge(b, o) : o;
+            }
+            return out;
+        }
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(KEY);
+                if (raw) return merge(defaultState(), JSON.parse(raw));
+            } catch (e) { /* opaque origin or bad JSON */ }
+            return defaultState();
+        }
+
+        let state = loadState();
+        state.lineup = state.lineup.filter((id) => BY_ID[id]);
+        if (!state.target.epoch) state.target.epoch = targetEpoch(state.target.time, state.target.date, Date.now()) || 0;
+
+        let channel = null;
+        try { channel = ('BroadcastChannel' in window) ? new BroadcastChannel(CH_NAME) : null; } catch (e) { channel = null; }
+
+        function saveState() {
+            state.rev = Math.max(Date.now(), (state.rev || 0) + 1);
+            const json = JSON.stringify(state);
+            try { localStorage.setItem(KEY, json); } catch (e) { /* ignore */ }
+            try { if (channel) channel.postMessage(json); } catch (e) { /* ignore */ }
+            refresh();
+        }
+
+        function applyIncoming(json) {
+            try {
+                const next = JSON.parse(json);
+                if (next && next.rev !== state.rev) {
+                    state = merge(defaultState(), next);
+                    refresh();
+                }
+            } catch (e) { /* ignore */ }
+        }
+
+        if (channel) channel.onmessage = (e) => applyIncoming(e.data);
+        window.addEventListener('storage', (e) => { if (e.key === KEY && e.newValue) applyIncoming(e.newValue); });
+        setInterval(() => {
+            try { const raw = localStorage.getItem(KEY); if (raw) applyIncoming(raw); } catch (e) { /* ignore */ }
+        }, POLL_MS);
+
+        function getPath(obj, p) { return p.split('.').reduce((o, k) => (o == null ? o : o[k]), obj); }
+        function setPath(obj, p, v) {
+            const parts = p.split('.'); const last = parts.pop();
+            parts.reduce((o, k) => o[k], obj)[last] = v;
+        }
+
+        const gTitle = (s, id) => (s.games.titles[id] || (BY_ID[id] && BY_ID[id].title) || id);
+        const gColor = (s, id) => normalizeHex(s.games.colors[id] || (BY_ID[id] && BY_ID[id].color) || '#FFFFFF');
+
+        /* ================================================================
+           Time & state machine (spec §2)
+           ================================================================ */
+        function freshRun(running, since) { return { running: !!running, since: running ? since : 0, base: 0, extra: 0 }; }
+        function elapsedMs(s, now) { const r = s.run; return r.base + (r.running ? now - r.since : 0); }
+        function phaseLenMs(s) {
+            const sec = s.phase === 'session' ? s.durations.session : s.durations.break;
+            return sec * 1000 + (s.run.extra || 0);
+        }
+        function remainingMs(s, now) { return phaseLenMs(s) - elapsedMs(s, now); }
+        const timed = (s) => s.phase === 'session' || s.phase === 'break';
+
+        // Session over at `at`: the break starts right then — or the marathon ends.
+        function endSession(s, at) {
+            s.lastDone = { idx: s.idx, at };
+            if (s.idx + 1 >= s.lineup.length) { s.phase = 'finished'; s.run = freshRun(false); }
+            else { s.phase = 'break'; s.run = freshRun(true, at); }
+            s.phaseStart = at;
+        }
+        // Break over at `at`: wait for the operator with the next game on screen.
+        function endBreak(s, at) {
+            if (s.idx + 1 >= s.lineup.length) { s.phase = 'finished'; s.run = freshRun(false); s.phaseStart = at; return; }
+            s.idx += 1;
+            s.phase = 'ready';
+            s.run = freshRun(false);
+            s.phaseStart = at;
+        }
+
+        // Pure: the state as it must be at `now`. Each transition happens at the exact
+        // instant it was due, so a page that was closed for a while catches up
+        // correctly (session and break can both have ended in between).
+        function resolve(s, now) {
+            let out = s;
+            for (let i = 0; i < 6; i++) {
+                if (!timed(out) || !out.run.running || remainingMs(out, now) > 0) break;
+                const end = out.run.since + (phaseLenMs(out) - out.run.base);
+                const n = clone(out);
+                if (n.phase === 'session') endSession(n, end); else endBreak(n, end);
+                out = n;
+            }
+            return out;
+        }
+
+        // 'HH:MM' (+ optional 'AAAA-MM-DD') → epoch. Without a date, an hour that
+        // has already passed means tomorrow. Resolved once, when the operator types
+        // it: after the hour passes the overlay says «EN BREVE» instead of rolling over.
+        function targetEpoch(time, date, now) {
+            const m = /^(\d{1,2}):(\d{2})$/.exec((time || '').trim());
+            if (!m || +m[1] > 23 || +m[2] > 59) return null;
+            let day;
+            if (date) {
+                const d = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(date.trim());
+                if (!d) return null;
+                day = new Date(+d[1], +d[2] - 1, +d[3]);
+            } else day = new Date(now);
+            const t = new Date(day.getFullYear(), day.getMonth(), day.getDate(), +m[1], +m[2], 0, 0);
+            if (!date && t.getTime() <= now) t.setDate(t.getDate() + 1);
+            return t.getTime();
+        }
+
+        // Countdowns round UP: a fresh 60:00 reads 60:00 for a full second and only
+        // reaches 00:00 when the time is really gone. Minutes fold the hours in
+        // (60:00, not 1:00:00) except for long waits, which read H:MM:SS.
+        function fmtCountdown(ms, allowHours) {
+            const total = Math.max(0, Math.ceil(ms / 1000));
+            const h = Math.floor(total / 3600), m = Math.floor((total % 3600) / 60), sec = total % 60;
+            if ((allowHours && total >= 3600) || total >= 6000) return h + ':' + pad(m) + ':' + pad(sec);
+            return pad(Math.floor(total / 60)) + ':' + pad(sec);
+        }
+        function fmtClock(ms) {
+            const t = Math.max(0, Math.floor(ms / 1000));
+            return Math.floor(t / 3600) + ':' + pad(Math.floor((t % 3600) / 60)) + ':' + pad(t % 60);
+        }
+
+        /* ================================================================
+           View model: what the overlay shows at `now`
+           ================================================================ */
+        function lockIdx(s) {
+            if (s.phase === 'idle') return -1;
+            if (s.phase === 'finished') return s.lineup.length - 1;
+            return s.idx;
+        }
+
+        function viewModel(s, now) {
+            const T = s.texts, ph = s.phase;
+            const vm = { phase: ph, layout: s.layout[ph] || 'full', kind: 'game', themeId: null, label: null, timer: null, big: null, status: null, statusIcon: null, paused: false, lineup: [] };
+            const next = s.lineup[s.idx + 1];
+            const banner = s.look.banner && s.lastDone && (ph === 'break' || ph === 'finished') && now - s.lastDone.at < BANNER_MS && now >= s.lastDone.at;
+
+            if (banner) {
+                vm.kind = 'banner';
+                vm.themeId = s.lineup[s.lastDone.idx];
+                vm.big = T.hourDone;
+            } else if (ph === 'idle') {
+                vm.kind = 'hero';
+                const left = s.target.epoch - now;
+                if (left > 0) { vm.label = T.startsIn; vm.timer = fmtCountdown(left, true); }
+                else vm.big = T.soon;
+            } else if (ph === 'session') {
+                vm.themeId = s.lineup[s.idx];
+                vm.timer = fmtCountdown(remainingMs(s, now), false);
+                vm.paused = !s.run.running;
+            } else if (ph === 'break') {
+                vm.themeId = next || s.lineup[s.idx];
+                vm.label = T.breakLabel;
+                vm.timer = fmtCountdown(remainingMs(s, now), false);
+                vm.paused = !s.run.running;
+                if (next) { vm.status = T.upNext + ': ' + gTitle(s, next); }
+            } else if (ph === 'ready') {
+                vm.themeId = s.lineup[s.idx];
+                vm.big = T.ready;
+                vm.status = T.upNext + ': ' + gTitle(s, s.lineup[s.idx]);
+            } else if (ph === 'finished') {
+                vm.kind = 'hero';
+                vm.big = T.finished;
+            }
+
+            vm.lineup = s.lineup.map((id, i) => {
+                let st = 'pending';
+                if (ph === 'finished' || i < s.idx || (i === s.idx && ph === 'break')) st = 'played';
+                if ((ph === 'session' || ph === 'ready') && i === s.idx) st = 'current';
+                if (ph === 'break' && i === s.idx + 1) st = 'current';
+                return { id, st };
+            });
+            return vm;
+        }
+
+        /* ================================================================
+           Rendering (one builder for stage, panel preview and lab)
+           ================================================================ */
+        function normalizeHex(h) {
+            h = (h || '').trim();
+            if (h[0] !== '#') h = '#' + h;
+            if (/^#[0-9a-f]{3}$/i.test(h)) h = '#' + h.slice(1).split('').map((c) => c + c).join('');
+            return /^#[0-9a-f]{6}$/i.test(h) ? h.toUpperCase() : '#000000';
+        }
+        function hexToRgb(h) { h = normalizeHex(h).slice(1); return { r: parseInt(h.slice(0, 2), 16), g: parseInt(h.slice(2, 4), 16), b: parseInt(h.slice(4, 6), 16) }; }
+        function rgbToHex(r, g, b) { const t = (n) => ('0' + Math.max(0, Math.min(255, n | 0)).toString(16)).slice(-2); return ('#' + t(r) + t(g) + t(b)).toUpperCase(); }
+
+        // Sizes in real 1080p pixels (spec §4.1).
+        function sizesFor(layout, look) {
+            const big = look.timerSize === 'l', stack = look.titleLayout !== 'line';
+            if (layout === 'full') {
+                return { series: 34, gta: stack ? 92 : 104, icon: stack ? 270 : 150, timer: big ? 380 : 300, big: 170, bigMax: 1700,
+                    label: 72, status: 52, heroTitle: 150, heroSub: 66, chip: 64, stroke: 9, tstroke: 14, lstroke: 7, k: 1, gap: 14 };
+            }
+            return { series: 18, gta: stack ? 40 : 50, icon: stack ? 118 : 74, timer: big ? 190 : 150, big: 84, bigMax: 760,
+                label: 38, status: 28, heroTitle: 64, heroSub: 30, chip: 0, stroke: 5, tstroke: 8, lstroke: 4, k: .55, gap: 4 };
+        }
+
+        function shadowCss(color, look, k, mult) {
+            const o = (look.shadowOffset * k * mult).toFixed(1), b = (look.shadowBlur * k).toFixed(1);
+            return `${o}px ${o}px ${b}px ${color}`;
+        }
+
+        function compactPos(s, themeId) {
+            const own = themeId && s.compact.perGame[themeId];
+            return own || s.compact;
+        }
+
+        function posCss(layout, s, themeId) {
+            if (layout === 'full') return '';
+            const p = compactPos(s, themeId), m = 56;
+            const [side, v] = (p.anchor || 'right-center').split('-');
+            let css = side === 'right' ? `right:${m - p.dx}px;align-items:flex-end;` : `left:${m + p.dx}px;align-items:flex-start;`;
+            if (v === 'top') css += `top:${m + p.dy}px;`;
+            else if (v === 'bottom') css += `bottom:${m - p.dy}px;`;
+            else css += `top:calc(50% + ${p.dy}px);`;
+            css += `transform:${v === 'center' ? 'translateY(-50%) ' : ''}scale(${p.scale});transform-origin:${side} ${v === 'center' ? 'center' : v};`;
+            return css;
+        }
+
+        function iconHTML(s, id, h, maxW) {
+            return `<span class="iconwrap"><img src="${esc(ICON_BASE + id + '.png')}" alt="" style="height:${h}px;max-width:${Math.round(maxW)}px" onerror="this.parentNode.classList.add('noimg')">` +
+                `<span class="icon-t" style="font-size:${Math.round(h * .42)}px">${esc(gTitle(s, id))}</span></span>`;
+        }
+
+        function gtaHTML(look, size) {
+            return look.titleLayout === 'line'
+                ? `<div class="gta" style="font-size:${size}px">grand theft auto</div>`
+                : `<div class="gta stack" style="font-size:${size}px"><span>grand</span><span>theft</span><span>auto</span></div>`;
+        }
+
+        // Long one-line texts («¡MARATÓN COMPLETADA!») shrink to fit instead of overflowing.
+        const measureCtx = document.createElement('canvas').getContext('2d');
+        function fitSize(text, size, maxW) {
+            try {
+                measureCtx.font = `${size}px Pricedown, "Pricedown Bl", Impact`;
+                const w = measureCtx.measureText(text).width;
+                if (w > maxW) return Math.floor(size * maxW / w);
+            } catch (e) { /* ignore */ }
+            return size;
+        }
+
+        function lineupHTML(s, chips, h) {
+            return `<div class="lineup" style="gap:${Math.round(h * .5)}px;margin-top:${Math.round(h * .35)}px">` +
+                chips.map((c) => `<div class="chip ${c.st}" style="--c:${gColor(s, c.id)}">` +
+                    `<img src="${esc(ICON_BASE + c.id + '.png')}" alt="" style="height:${h}px;max-width:${h * 3.4}px" onerror="this.parentNode.classList.add('noimg')">` +
+                    `<span class="chip-t">${esc(gTitle(s, c.id))}</span><span class="bar"></span><span class="check">✔</span></div>`).join('') +
+                '</div>';
+        }
+
+        function buildHTML(vm, s) {
+            const L = vm.layout, S = sizesFor(L, s.look);
+            const color = vm.themeId ? gColor(s, vm.themeId) : normalizeHex(s.look.neutralColor);
+            const sh = shadowCss(color, s.look, S.k, 1);
+            const tsh = s.look.timerShadow ? shadowCss(color, s.look, S.k, 1.6) : `0 ${6 * S.k}px ${14 * S.k}px rgba(0,0,0,.55)`;
+            const style = `--stroke:${S.stroke}px;--tstroke:${S.tstroke}px;--lstroke:${S.lstroke}px;--sh:${sh};--tsh:${tsh};gap:${S.gap}px;` + posCss(L, s, vm.themeId);
+            let h = `<div class="block ${L}" style="${style}">`;
+
+            if (vm.kind === 'hero') {
+                const t = L === 'full' ? s.marathon.title : s.marathon.short;
+                h += `<div class="hero-title" style="font-size:${fitSize(t, S.heroTitle, S.bigMax)}px">${esc(t)}</div>`;
+                if (L === 'full' && s.marathon.subtitle) h += `<div class="hero-sub" style="font-size:${S.heroSub}px">${esc(s.marathon.subtitle)}</div>`;
+            } else {
+                h += `<div class="series" style="font-size:${S.series}px">${esc(L === 'full' ? s.marathon.title : s.marathon.short)}</div>`;
+                h += `<div class="titlerow" style="gap:${Math.round(S.gta * .3)}px">${gtaHTML(s.look, S.gta)}${iconHTML(s, vm.themeId, S.icon, S.icon * 2.8)}</div>`;
+            }
+            if (vm.label) h += `<div class="label" style="font-size:${S.label}px;margin-top:${Math.round(S.gap * 1.5)}px">${esc(vm.label)}</div>`;
+            if (vm.timer != null) h += `<div class="timer" data-timer style="font-size:${S.timer}px"></div>`;
+            if (vm.big) h += `<div class="bigtext" style="font-size:${fitSize(vm.big, S.big, S.bigMax)}px;margin-top:${Math.round(S.gap * 2)}px">${esc(vm.big)}</div>`;
+            if (vm.paused) h += `<div class="paused" style="font-size:${Math.round(S.label * .8)}px">${esc(s.texts.paused)}</div>`;
+            if (vm.status) h += `<div class="status" style="font-size:${S.status}px;margin-top:${Math.round(S.gap * 1.5)}px">${esc(vm.status)}</div>`;
+            if (L === 'full' && S.chip && vm.lineup.length && vm.kind !== 'banner') h += lineupHTML(s, vm.lineup, S.chip);
+            return h + '</div>';
+        }
+
+        const sceneKey = (vm) => vm.layout + '|' + vm.kind + '|' + vm.themeId;
+
+        function digitsHTML(t) {
+            let out = '';
+            for (const ch of t) out += /\d/.test(ch) ? '<span class="d">' + ch + '</span>' : '<span class="s">' + ch + '</span>';
+            return out;
+        }
+
+        // A renderer bound to one .comp element. Rebuilds the markup only when it
+        // changes (once per scene, not per tick); the timer digits are patched in place.
+        // On the stage, a change of game/layout cross-fades (spec §5.1).
+        function makeView(el, fades) {
+            let lastHTML = null, lastScene = null, lastTimer = null, fadeTimer = null, pending = null;
+            function setTimer(vm) {
+                if (vm.timer == null) return;
+                const t = el.querySelector('[data-timer]');
+                if (t && vm.timer !== lastTimer) { t.innerHTML = digitsHTML(vm.timer); lastTimer = vm.timer; }
+            }
+            return {
+                render(vm, s) {
+                    const html = buildHTML(vm, s), scene = sceneKey(vm);
+                    if (html !== lastHTML) {
+                        if (fades && lastScene !== null && scene !== lastScene && !fadeTimer) {
+                            pending = { html, vm };
+                            el.style.opacity = '0';
+                            fadeTimer = setTimeout(() => {
+                                el.innerHTML = pending.html; lastTimer = null;
+                                setTimer(pending.vm);
+                                el.style.opacity = '1';
+                                fadeTimer = null;
+                            }, 300);
+                        } else if (fadeTimer) {
+                            pending = { html, vm };
+                        } else {
+                            el.innerHTML = html; lastTimer = null;
+                        }
+                        lastHTML = html; lastScene = scene;
+                    }
+                    if (fadeTimer) pending.vm = vm; else setTimer(vm);
+                },
+                reset() { lastHTML = null; lastScene = null; lastTimer = null; },
+            };
+        }
+
+        // A 1920×1080 canvas scaled into its frame (letterboxed, centred).
+        function fitCanvas(canvas, frame) {
+            const w = frame.clientWidth, h = frame.clientHeight;
+            if (!w || !h) return;
+            const k = Math.min(w / 1920, h / 1080);
+            canvas.style.transform = `translate(${(w - 1920 * k) / 2}px, ${(h - 1080 * k) / 2}px) scale(${k})`;
+        }
+
+        function makeFrame(frame) {
+            frame.innerHTML = '<div class="canvas"><div class="comp"></div></div>';
+            const canvas = $('.canvas', frame);
+            return { frame, canvas, view: makeView($('.comp', frame), false) };
+        }
+
+        // Digit cell width measured in Pricedown itself.
+        function measureDigitWidth() {
+            try {
+                measureCtx.font = '100px Pricedown, "Pricedown Bl", Impact';
+                let w = 0;
+                for (let i = 0; i < 10; i++) w = Math.max(w, measureCtx.measureText(String(i)).width);
+                if (w > 0) document.documentElement.style.setProperty('--dw', (w / 100 + .02).toFixed(3) + 'em');
+            } catch (e) { /* ignore */ }
+        }
+
+        /* ================================================================
+           Display loop
+           ================================================================ */
+        const stageCanvas = $('[data-stage-canvas]');
+        const stageView = makeView($('[data-comp]'), true);
+        function fitStage() { fitCanvas(stageCanvas, $('#stage')); }
+
+        function refresh() {
+            const now = Date.now();
+            const rs = resolve(state, now);
+            if (rs !== state && IS_PANEL) {        // only the panel persists transitions
+                state = rs;
+                saveState();
+                return;                            // saveState() calls refresh() again
+            }
+            if (VIEW !== 'demo') stageView.render(viewModel(rs, now), rs);
+            if (IS_PANEL) syncPanel(rs, now);
+            if (VIEW === 'demo') renderDemo();
+        }
+
+        if (IS_DISPLAY) {
+            const beat = () => { try { localStorage.setItem(HB_KEY, String(Date.now())); } catch (e) { } };
+            beat();
+            setInterval(beat, HB_MS);
+            document.addEventListener('visibilitychange', beat);
+        }
+
+        /* ================================================================
+           Actions (panel)
+           ================================================================ */
+        // Every action starts from the resolved state, so it acts on what is on screen.
+        function act(fn) {
+            const now = Date.now();
+            const n = clone(resolve(state, now));
+            if (fn(n, now) === false) return;
+            state = n;
+            saveState();
+        }
+
+        function mainAction() {
+            act((s, now) => {
+                if (s.phase === 'idle') {
+                    if (!s.lineup.length) return false;
+                    s.phase = 'session'; s.idx = 0; s.run = freshRun(true, now);
+                    s.phaseStart = now; s.startedAt = now; s.lastDone = null;
+                } else if (timed(s)) {
+                    const r = s.run;
+                    if (r.running) { r.base = elapsedMs(s, now); r.running = false; r.since = 0; }
+                    else { r.since = now; r.running = true; }
+                } else if (s.phase === 'ready') {
+                    s.phase = 'session'; s.run = freshRun(true, now); s.phaseStart = now;
+                } else return false;
+            });
+        }
+
+        function adjust(sec) {
+            act((s, now) => {
+                if (s.phase === 'idle') {
+                    s.target.epoch += sec * 1000;
+                    const d = new Date(s.target.epoch);
+                    s.target.time = pad(d.getHours()) + ':' + pad(d.getMinutes());
+                    if (s.target.date) s.target.date = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+                } else if (timed(s)) {
+                    // Never below "ends right now": a −1 m with 20 s left must not
+                    // start the break 40 s in the past.
+                    const base = (s.phase === 'session' ? s.durations.session : s.durations.break) * 1000;
+                    s.run.extra = Math.max((s.run.extra || 0) + sec * 1000, elapsedMs(s, now) - base);
+                } else return false;
+            });
+        }
+
+        function endSessionNow() { act((s, now) => { if (s.phase !== 'session') return false; endSession(s, now); }); }
+        function skipBreak() { act((s, now) => { if (s.phase !== 'break') return false; endBreak(s, now); }); }
+        function backToSession() {
+            act((s, now) => {
+                if (s.phase !== 'break') return false;
+                s.phase = 'session';
+                s.run = { running: true, since: now, base: s.durations.session * 1000 - 5 * 60000, extra: 0 };
+                s.phaseStart = now; s.lastDone = null;
+            });
+        }
+        // N: whatever "next" means right now.
+        function nextAction() {
+            const p = resolve(state, Date.now()).phase;
+            if (p === 'session') endSessionNow();
+            else if (p === 'break') skipBreak();
+            else if (p === 'ready' || p === 'idle') mainAction();
+        }
+        function resetRun() {
+            act((s, now) => {
+                Object.assign(s, { phase: 'idle', idx: 0, run: freshRun(false), phaseStart: now, startedAt: 0, lastDone: null });
+                s.target.epoch = targetEpoch(s.target.time, s.target.date, now) || s.target.epoch;
+            });
+        }
+        function resetAll() {
+            state = defaultState();
+            state.target.epoch = targetEpoch(state.target.time, '', Date.now()) || 0;
+            saveState();
+        }
+
+        // Lineup edits: games already played (or on screen) are locked.
+        function luMove(i, d) {
+            act((s) => {
+                const j = i + d, lock = lockIdx(s);
+                if (i <= lock || j <= lock || j < 0 || j >= s.lineup.length) return false;
+                [s.lineup[i], s.lineup[j]] = [s.lineup[j], s.lineup[i]];
+            });
+        }
+        function luRemove(i) { act((s) => { if (i <= lockIdx(s)) return false; s.lineup.splice(i, 1); }); }
+        function luAdd(id) {
+            act((s) => {
+                if (s.lineup.includes(id) || s.phase === 'finished') return false;
+                s.lineup.push(id);
+            });
+        }
+
+        /* ================================================================
+           Panel
+           ================================================================ */
+        const PHASE_NAMES = { idle: 'Antes de empezar', session: 'Jugando', break: 'Pausa', ready: 'Preparados · esperando', finished: 'Maratón terminada' };
+        const COLOR_PALETTE = ['#FFFFFF', '#000000', '#F2C230', '#FF8A3D', '#D35E22', '#CB1F27',
+            '#E876A9', '#E240AB', '#673282', '#244780', '#3C95B5', '#355E75',
+            '#2E9B3E', '#3F681A', '#4D791C', '#6E7F8F'];
+
+        let selGame = null;                 // game shown in the panel preview
+        let prevLayout = 'full';
+        let preview = null, onair = null;
+        const iconOk = {};                  // id -> true/false once probed
+
+        function fontAvailable(name) {
+            const probe = 'mmmwwwiiill0123456789WM';
+            return ['monospace', 'serif', 'sans-serif'].some((base) => {
+                measureCtx.font = '72px ' + base;
+                const w0 = measureCtx.measureText(probe).width;
+                measureCtx.font = `72px "${name}", ${base}`;
+                return Math.abs(measureCtx.measureText(probe).width - w0) > 0.5;
+            });
+        }
+
+        function probeIcons(done) {
+            let left = CATALOG.length;
+            CATALOG.forEach((g) => {
+                const im = new Image();
+                im.onload = () => { iconOk[g.id] = true; if (--left === 0) done(); };
+                im.onerror = () => { iconOk[g.id] = false; if (--left === 0) done(); };
+                im.src = ICON_BASE + g.id + '.png';
+            });
+        }
+
+        function setVal(el, v) {            // never clobber what's being typed
+            if (el && document.activeElement !== el && el.value !== String(v)) el.value = v;
+        }
+
+        function parseSegVal(v) {
+            if (v === 'true') return true;
+            if (v === 'false') return false;
+            return /^-?\d+(\.\d+)?$/.test(v) ? +v : v;
+        }
+
+        let lastLineupKey = '', lastChipsKey = '';
+        function syncPanel(s, now) {
+            if (!IS_PANEL) return;
+            const T = s.texts, ph = s.phase;
+
+            // transport
+            const main = $('[data-main]');
+            const nextId = s.lineup[s.idx];
+            let label = '▶ Empezar maratón', cls = 'go', dis = !s.lineup.length;
+            if (timed(s)) { label = s.run.running ? '⏸ Pausar' : '▶ Reanudar'; cls = s.run.running ? 'stop' : 'go'; dis = false; }
+            else if (ph === 'ready') { label = '▶ Iniciar ' + gTitle(s, nextId); dis = false; }
+            else if (ph === 'finished') { label = '✔ Maratón completada'; dis = true; }
+            if (main.textContent !== label) main.textContent = label;
+            main.classList.toggle('go', cls === 'go'); main.classList.toggle('stop', cls === 'stop');
+            main.disabled = dis;
+            $$('[data-adj]').forEach((b) => { b.disabled = !(ph === 'idle' || timed(s)); });
+            $('[data-end-session]').disabled = ph !== 'session';
+            $('[data-skip-break]').disabled = ph !== 'break';
+            $('[data-back-session]').disabled = ph !== 'break';
+            const badge = $('[data-phase-badge]');
+            const bt = PHASE_NAMES[ph] + (timed(s) && !s.run.running ? ' · pausado' : '');
+            if (badge.textContent !== bt) badge.textContent = bt;
+
+            // status
+            const st = [];
+            st.push(['Fase', PHASE_NAMES[ph]]);
+            if (ph !== 'idle' && s.lineup.length) {
+                const shown = Math.min(s.idx + 1, s.lineup.length);
+                st.push(['Juego', ph === 'finished' ? `${s.lineup.length} de ${s.lineup.length}` : `${shown} de ${s.lineup.length} — ${gTitle(s, s.lineup[s.idx])}`]);
+            }
+            if (timed(s)) st.push(['Queda', fmtCountdown(remainingMs(s, now), true) + (s.run.extra ? ` (ajuste ${s.run.extra > 0 ? '+' : '−'}${fmtCountdown(Math.abs(s.run.extra), true)})` : '')]);
+            if (ph === 'break' && s.lineup[s.idx + 1]) st.push(['Siguiente', gTitle(s, s.lineup[s.idx + 1])]);
+            if (ph === 'ready') st.push(['Retraso', '+' + fmtCountdown(now - s.phaseStart, true) + ' sobre la pausa']);
+            if (s.startedAt && ph !== 'idle') st.push(['Maratón', fmtClock(now - s.startedAt) + ' desde el inicio']);
+            const eta = estimateEnd(s, now);
+            if (eta) st.push(['Fin estimado', new Date(eta).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })]);
+            const stHTML = st.map(([k, v]) => `<span class="k">${esc(k)}</span><span>${esc(v)}</span>`).join('');
+            const sg = $('[data-status]'); if (sg.innerHTML !== stHTML) sg.innerHTML = stHTML;
+
+            // lineup editor
+            const lk = JSON.stringify([s.lineup, ph, s.idx, s.games, iconOk]);
+            if (lk !== lastLineupKey) { lastLineupKey = lk; renderLineupEditor(s); }
+            const n = s.lineup.length;
+            const tot = n ? n * s.durations.session + (n - 1) * s.durations.break : 0;
+            const totTxt = n ? `${n} juegos · ${fmtDur(tot)}` : 'sin juegos';
+            const te = $('[data-total]'); if (te.textContent !== totTxt) te.textContent = totTxt;
+
+            // config fields
+            $$('[data-cfg]').forEach((el) => setVal(el, getPath(s, el.dataset.cfg)));
+            setVal($('[data-target-time]'), s.target.time);
+            setVal($('[data-target-date]'), s.target.date);
+            const echo = s.target.epoch
+                ? 'Empieza el ' + new Date(s.target.epoch).toLocaleString('es-ES', { weekday: 'long', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) +
+                (s.target.epoch > now ? ' · faltan ' + fmtClock(s.target.epoch - now) : ' · la hora ya pasó: se ve «' + T.soon + '»')
+                : '⚠ Hora no válida: usa HH:MM (por ejemplo 21:00).';
+            const ee = $('[data-target-echo]'); if (ee.textContent !== echo) ee.textContent = echo;
+            $$('[data-dur]').forEach((el) => setVal(el, +(s.durations[el.dataset.dur] / 60).toFixed(2)));
+
+            // segmented buttons
+            $$('[data-seg]').forEach((g) => {
+                const cur = String(getPath(s, g.dataset.seg));
+                $$('button', g).forEach((b) => b.classList.toggle('on', b.dataset.val === cur));
+            });
+            markSeg('[data-anchor="global"]', s.compact.anchor);
+            setVal($('[data-pos="global.dx"]'), s.compact.dx);
+            setVal($('[data-pos="global.dy"]'), s.compact.dy);
+            setVal($('[data-pos="global.scale"]'), s.compact.scale);
+            $('[data-scale-echo="global"]').textContent = '×' + (+s.compact.scale).toFixed(2);
+            $('[data-sw-neutral]').style.background = normalizeHex(s.look.neutralColor);
+
+            // games & preview
+            if (!selGame || !BY_ID[selGame]) selGame = s.lineup[s.idx] || s.lineup[0] || 'gta3';
+            const ck = JSON.stringify([selGame, s.games, s.lineup]);
+            if (ck !== lastChipsKey) { lastChipsKey = ck; renderGameChips(s); }
+            setVal($('[data-game-title]'), gTitle(s, selGame));
+            $('[data-sw-game]').style.background = gColor(s, selGame);
+            const own = s.compact.perGame[selGame];
+            markSeg('[data-game-pos-mode]', own ? 'own' : 'global');
+            $('[data-game-pos-own]').classList.toggle('hidden', !own);
+            if (own) {
+                markSeg('[data-anchor="game"]', own.anchor);
+                setVal($('[data-pos="game.dx"]'), own.dx);
+                setVal($('[data-pos="game.dy"]'), own.dy);
+                setVal($('[data-pos="game.scale"]'), own.scale);
+                $('[data-scale-echo="game"]').textContent = '×' + (+own.scale).toFixed(2);
+            }
+            markSeg('[data-prev-layout]', prevLayout);
+            const asset = iconOk[selGame] === false
+                ? `⚠ Falta el icono ${ICON_BASE}${selGame}.png — se verá el título en su lugar. Genera los iconos con: node tools/extract-gta-icons.mjs`
+                : (iconOk[selGame] ? '✓ Icono encontrado.' : '');
+            const ga = $('[data-game-asset]'); if (ga.textContent !== asset) ga.textContent = asset;
+            renderPreview(s);
+
+            // texts
+            $$('[data-text]').forEach((el) => setVal(el, s.texts[el.dataset.text]));
+
+            if (onair) fitCanvas(stageCanvas, onair);
+            tickHeartbeat();
+        }
+
+        function markSeg(sel, val) { const g = $(sel); if (g) $$('button', g).forEach((b) => b.classList.toggle('on', b.dataset.val === String(val))); }
+
+        function fmtDur(sec) {
+            const h = Math.floor(sec / 3600), m = Math.round((sec % 3600) / 60);
+            return (h ? h + ' h ' : '') + m + ' min';
+        }
+
+        function estimateEnd(s, now) {
+            const n = s.lineup.length, S = s.durations.session * 1000, B = s.durations.break * 1000;
+            if (!n || s.phase === 'finished') return null;
+            if (s.phase === 'idle') return Math.max(s.target.epoch, now) + n * S + (n - 1) * B;
+            const rest = n - s.idx - 1;                        // games after the current one
+            if (s.phase === 'session') return now + remainingMs(s, now) + rest * (S + B);
+            if (s.phase === 'break') return now + remainingMs(s, now) + rest * S + Math.max(0, rest - 1) * B;
+            return now + (rest + 1) * S + rest * B;            // ready
+        }
+
+        function renderLineupEditor(s) {
+            const lock = lockIdx(s), ph = s.phase;
+            const label = (i) => {
+                if (ph === 'finished' || i < s.idx || (i === s.idx && ph === 'break')) return '✔ jugado';
+                if (i === s.idx && (ph === 'session' || ph === 'ready')) return ph === 'session' ? '● en juego' : '● siguiente';
+                if (ph === 'break' && i === s.idx + 1) return '● siguiente';
+                return '';
+            };
+            $('[data-lineup]').innerHTML = s.lineup.length ? s.lineup.map((id, i) => {
+                const locked = i <= lock;
+                return `<div class="lu-row${locked ? ' locked' : ''}${label(i).startsWith('●') ? ' current' : ''}">` +
+                    `<span class="lu-n">${i + 1}</span>` +
+                    `<img class="lu-ic" src="${esc(ICON_BASE + id + '.png')}" alt="" onerror="this.style.visibility='hidden'">` +
+                    `<span class="lu-t">${esc(gTitle(s, id))}</span><i class="lu-c" style="background:${gColor(s, id)}"></i>` +
+                    `<span class="lu-st">${label(i) || (locked ? '🔒' : '')}</span>` +
+                    `<button data-lu-up="${i}" ${locked || i - 1 <= lock ? 'disabled' : ''} title="Subir">▲</button>` +
+                    `<button data-lu-down="${i}" ${locked || i + 1 >= s.lineup.length ? 'disabled' : ''} title="Bajar">▼</button>` +
+                    `<button data-lu-del="${i}" ${locked ? 'disabled' : ''} title="Quitar de la maratón">✕</button></div>`;
+            }).join('') : '<span class="hint">El lineup está vacío: añade juegos de la lista de abajo.</span>';
+
+            let html = '';
+            for (const [g, name] of Object.entries(GROUPS)) {
+                const items = CATALOG.filter((c) => c.group === g && !s.lineup.includes(c.id));
+                if (!items.length) continue;
+                html += `<div class="lu-group">${esc(name)}</div>` + items.map((c) =>
+                    `<div class="lu-row"><img class="lu-ic" src="${esc(ICON_BASE + c.id + '.png')}" alt="" onerror="this.style.visibility='hidden'">` +
+                    `<span class="lu-t">${esc(gTitle(s, c.id))} <span class="unit">${c.year}</span></span><i class="lu-c" style="background:${gColor(s, c.id)}"></i>` +
+                    `<button data-lu-add="${c.id}" ${ph === 'finished' ? 'disabled' : ''}>+ Añadir</button></div>`).join('');
+            }
+            $('[data-available]').innerHTML = html || '<span class="hint">Todo el catálogo está en el lineup.</span>';
+
+            const missing = s.lineup.filter((id) => iconOk[id] === false);
+            $('[data-icon-warn]').innerHTML = missing.length
+                ? `<span class="warn">⚠ Sin icono: ${missing.map((id) => esc(gTitle(s, id))).join(', ')}. Se verá su título en su lugar. Genera los iconos con <code>node tools/extract-gta-icons.mjs</code>.</span>`
+                : '';
+        }
+
+        function renderGameChips(s) {
+            const ids = [...s.lineup, ...CATALOG.map((c) => c.id).filter((id) => !s.lineup.includes(id))];
+            $('[data-game-chips]').innerHTML = ids.map((id) =>
+                `<button data-game="${id}" class="${id === selGame ? 'on' : ''}"><i style="background:${gColor(s, id)}"></i>${esc(gTitle(s, id))}</button>`).join('');
+        }
+
+        function renderPreview(s) {
+            if (!preview) return;
+            const vm = {
+                phase: 'session', layout: prevLayout, kind: 'game', themeId: selGame, label: null,
+                timer: '59:59', big: null, status: null, paused: false,
+                lineup: s.lineup.map((id) => ({ id, st: id === selGame ? 'current' : 'pending' })),
+            };
+            if (prevLayout === 'full') { vm.label = s.texts.breakLabel; vm.timer = '04:59'; vm.status = s.texts.upNext + ': ' + gTitle(s, selGame); }
+            fitCanvas(preview.canvas, preview.frame);
+            preview.view.render(vm, s);
+        }
+
+        function tickHeartbeat() {
+            if (VIEW !== 'control') return;
+            const hb = $('[data-hb]'), hint = $('[data-hb-hint]');
+            let age = null, seen = false;
+            try { const v = localStorage.getItem(HB_KEY); if (v) { seen = true; age = Date.now() - +v; } } catch (e) { }
+            const live = seen && age < HB_MS * 3;
+            hb.textContent = live ? '● display conectado' : seen ? '◐ display en segundo plano' : '○ no detecto el display';
+            hb.className = 'hb ' + (live ? 'ok' : seen ? 'warn' : 'bad');
+            hint.textContent = live
+                ? 'El display responde: los cambios llegan a OBS en menos de medio segundo.'
+                : seen
+                    ? 'El display existe pero lleva ' + Math.round(age / 1000) + ' s sin dar señal. Si es una pestaña detrás de otra ventana es normal (el navegador la ralentiza); si está en OBS y visible, refréscala.'
+                    : 'Abre el display (gta_marathon.html?panel=off) en OBS. Si no lo detecta, este navegador no comparte almacenamiento entre páginas file://: usa la vista inline como Browser Source y recorta el panel.';
+        }
+
+        /* ---- wiring ------------------------------------------------------ */
+        function wirePanel() {
+            $('[data-main]').addEventListener('click', mainAction);
+            $$('[data-adj]').forEach((b) => b.addEventListener('click', () => adjust(+b.dataset.adj)));
+            $('[data-end-session]').addEventListener('click', endSessionNow);
+            $('[data-skip-break]').addEventListener('click', skipBreak);
+            $('[data-back-session]').addEventListener('click', backToSession);
+
+            // Two-press buttons (no confirm(): it is unreliable inside OBS).
+            const ACTIONS = { resetRun, resetAll };
+            $$('[data-confirm]').forEach((b) => {
+                const original = b.textContent; let armed = 0;
+                b.addEventListener('click', () => {
+                    if (Date.now() < armed) { armed = 0; b.textContent = original; b.classList.remove('armed'); ACTIONS[b.dataset.confirm](); return; }
+                    armed = Date.now() + 3000; b.textContent = '¿Seguro? Pulsa otra vez'; b.classList.add('armed');
+                    setTimeout(() => { if (armed && Date.now() >= armed) { armed = 0; b.textContent = original; b.classList.remove('armed'); } }, 3100);
+                });
+            });
+
+            // Lineup editor + game chips (delegated: their markup is rebuilt).
+            document.addEventListener('click', (e) => {
+                const t = e.target.closest('button'); if (!t) return;
+                if (t.dataset.luUp != null) luMove(+t.dataset.luUp, -1);
+                else if (t.dataset.luDown != null) luMove(+t.dataset.luDown, 1);
+                else if (t.dataset.luDel != null) luRemove(+t.dataset.luDel);
+                else if (t.dataset.luAdd != null) luAdd(t.dataset.luAdd);
+                else if (t.dataset.game != null) { selGame = t.dataset.game; lastChipsKey = ''; refresh(); }
+            });
+
+            $$('[data-cfg]').forEach((el) => el.addEventListener('input', () => { setPath(state, el.dataset.cfg, el.value); saveState(); }));
+            const onTarget = () => {
+                const time = $('[data-target-time]').value.trim(), date = $('[data-target-date]').value.trim();
+                state.target.time = time; state.target.date = date;
+                const ep = targetEpoch(time, date, Date.now());
+                if (ep) state.target.epoch = ep;
+                saveState();
+            };
+            $('[data-target-time]').addEventListener('input', onTarget);
+            $('[data-target-date]').addEventListener('input', onTarget);
+            $('[data-date-clear]').addEventListener('click', () => { $('[data-target-date]').value = ''; onTarget(); });
+            $$('[data-dur]').forEach((el) => el.addEventListener('input', () => {
+                const m = parseFloat(el.value);
+                if (!(m > 0)) return;
+                act((s) => { s.durations[el.dataset.dur] = Math.max(6, Math.round(m * 60)); });
+            }));
+
+            $$('[data-seg]').forEach((g) => $$('button', g).forEach((b) => b.addEventListener('click', () => {
+                setPath(state, g.dataset.seg, parseSegVal(b.dataset.val));
+                if (g.dataset.seg === 'look.titleLayout' || g.dataset.seg === 'look.timerSize') measureDigitWidth();
+                saveState();
+            })));
+
+            // compact position: global and per game
+            const posTarget = (scope) => scope === 'global' ? state.compact : state.compact.perGame[selGame];
+            $$('[data-anchor]').forEach((g) => $$('button', g).forEach((b) => b.addEventListener('click', () => {
+                const p = posTarget(g.dataset.anchor); if (!p) return;
+                p.anchor = b.dataset.val; saveState();
+            })));
+            $$('[data-pos]').forEach((el) => el.addEventListener('input', () => {
+                const [scope, field] = el.dataset.pos.split('.');
+                const p = posTarget(scope); const v = parseFloat(el.value);
+                if (!p || isNaN(v)) return;
+                p[field] = v; saveState();
+            }));
+            $$('[data-game-pos-mode] button').forEach((b) => b.addEventListener('click', () => {
+                if (b.dataset.val === 'own') {
+                    if (!state.compact.perGame[selGame]) {
+                        const g = state.compact;
+                        state.compact.perGame[selGame] = { anchor: g.anchor, dx: g.dx, dy: g.dy, scale: g.scale };
+                    }
+                } else delete state.compact.perGame[selGame];
+                saveState();
+            }));
+
+            $$('[data-prev-layout] button').forEach((b) => b.addEventListener('click', () => { prevLayout = b.dataset.val; refresh(); }));
+            $('[data-game-title]').addEventListener('input', (e) => {
+                const v = e.target.value.trim();
+                if (v && v !== BY_ID[selGame].title) state.games.titles[selGame] = v; else delete state.games.titles[selGame];
+                saveState();
+            });
+            $('[data-game-color-reset]').addEventListener('click', () => { delete state.games.colors[selGame]; saveState(); });
+            $('[data-sw-game]').addEventListener('click', () => openColorModal({ kind: 'game', id: selGame }));
+            $('[data-sw-neutral]').addEventListener('click', () => openColorModal({ kind: 'neutral' }));
+
+            // texts
+            $('[data-texts]').innerHTML = Object.entries(TEXT_LABELS).map(([k, lab]) =>
+                `<div class="row" style="margin-bottom:6px"><span class="lbl w" style="min-width:260px">${esc(lab)}</span><input type="text" data-text="${k}" style="flex:1 1 200px"></div>`).join('');
+            $$('[data-text]').forEach((el) => el.addEventListener('input', () => { state.texts[el.dataset.text] = el.value; saveState(); }));
+
+            // colour modal
+            $('[data-color-close]').addEventListener('click', closeColorModal);
+            $('[data-color-modal]').addEventListener('click', (e) => { if (e.target === $('[data-color-modal]')) closeColorModal(); });
+            $('[data-color-hex]').addEventListener('input', (e) => setColorFromHex(e.target.value));
+            ['r', 'g', 'b'].forEach((c) => $('[data-rgb-' + c + ']').addEventListener('input', setColorFromSliders));
+
+            // keyboard (ignored while typing)
+            document.addEventListener('keydown', (e) => {
+                const t = e.target.tagName;
+                if (t === 'INPUT' || t === 'TEXTAREA') return;
+                if (e.code === 'Space') { e.preventDefault(); mainAction(); }
+                else if (e.key === 'n' || e.key === 'N') { e.preventDefault(); nextAction(); }
+                else if (e.key === '+' || e.key === '=') { e.preventDefault(); adjust(60); }
+                else if (e.key === '-') { e.preventDefault(); adjust(-60); }
+            });
+
+            // OBS section
+            const u = new URL(location.href);
+            u.searchParams.delete('control'); u.searchParams.delete('demo'); u.searchParams.set('panel', 'off');
+            setVal($('[data-display-url]'), u.toString());
+            $('[data-copy-url]').addEventListener('click', () => {
+                const el = $('[data-display-url]'); el.select();
+                let ok = false; try { ok = document.execCommand('copy'); } catch (e) { }
+                if (!ok && navigator.clipboard) { try { navigator.clipboard.writeText(el.value); ok = true; } catch (e) { } }
+                const b = $('[data-copy-url]'); b.textContent = ok ? '¡Copiada!' : 'Copia a mano'; setTimeout(() => (b.textContent = 'Copiar'), 1500);
+            });
+            const swap = $('[data-open-swap]');
+            swap.textContent = VIEW === 'inline' ? 'Abrir solo el display' : 'Abrir modo inline';
+            swap.addEventListener('click', () => {
+                const v = new URL(location.href);
+                v.searchParams.delete('control');
+                if (VIEW === 'inline') v.searchParams.set('panel', 'off'); else v.searchParams.delete('panel');
+                location.href = v.toString();
+            });
+            $('[data-open-demo]').addEventListener('click', () => {
+                const v = new URL(location.href);
+                v.searchParams.delete('control'); v.searchParams.delete('panel'); v.searchParams.set('demo', 'themes');
+                window.open(v.toString(), '_blank');
+            });
+            const stageh = parseFloat(PARAMS.get('stageh')) || 60;
+            $('[data-sync-info]').textContent = (VIEW === 'inline'
+                ? `Vista inline: overlay y panel en el mismo documento, no hay nada que desincronizar. Browser Source recomendado: 1920 × ${Math.round(1080 / (stageh / 100))} y recortar ${Math.round(1080 / (stageh / 100)) - 1080} px por abajo (con ?stageh=${stageh}). `
+                : 'Panel suelto: manda sobre el display por localStorage. ')
+                + `Maratón «${ID}» · estado en ${KEY} · ` + (channel ? 'BroadcastChannel activo.' : `sin BroadcastChannel (origen file://): sondeo cada ${POLL_MS} ms.`);
+        }
+
+        /* ---- color modal ------------------------------------------------- */
+        let colorTarget = null;
+        function colorOfTarget() { return colorTarget.kind === 'game' ? gColor(state, colorTarget.id) : normalizeHex(state.look.neutralColor); }
+        function openColorModal(target) {
+            colorTarget = target;
+            $('[data-color-title]').textContent = target.kind === 'game' ? 'Color de ' + gTitle(state, target.id) : 'Color neutro (sin juego)';
+            const wrap = $('[data-color-palette]'); wrap.innerHTML = '';
+            const pal = target.kind === 'game' ? [BY_ID[target.id].color, ...COLOR_PALETTE] : COLOR_PALETTE;
+            [...new Set(pal)].slice(0, 16).forEach((c) => {
+                const b = document.createElement('button');
+                b.className = 'pal'; b.style.background = c; b.title = c;
+                b.addEventListener('click', () => { loadColorControls(c); applyColor(c); });
+                wrap.appendChild(b);
+            });
+            loadColorControls(colorOfTarget());
+            $('[data-color-modal]').classList.remove('hidden');
+        }
+        function closeColorModal() { $('[data-color-modal]').classList.add('hidden'); }
+        function loadColorControls(hex) {
+            hex = normalizeHex(hex);
+            $('[data-color-preview]').style.background = hex;
+            setVal($('[data-color-hex]'), hex);
+            const { r, g, b } = hexToRgb(hex);
+            $('[data-rgb-r]').value = r; $('[data-rgb-g]').value = g; $('[data-rgb-b]').value = b;
+        }
+        function applyColor(hex) {
+            hex = normalizeHex(hex);
+            if (colorTarget.kind === 'game') {
+                if (hex === normalizeHex(BY_ID[colorTarget.id].color)) delete state.games.colors[colorTarget.id];
+                else state.games.colors[colorTarget.id] = hex;
+            } else state.look.neutralColor = hex;
+            $('[data-color-preview]').style.background = hex;
+            saveState();
+        }
+        function setColorFromHex(v) {
+            if (!/^#?[0-9a-f]{6}$/i.test((v || '').trim())) return;
+            const hex = normalizeHex(v), { r, g, b } = hexToRgb(hex);
+            $('[data-rgb-r]').value = r; $('[data-rgb-g]').value = g; $('[data-rgb-b]').value = b;
+            applyColor(hex);
+        }
+        function setColorFromSliders() {
+            const hex = rgbToHex(+$('[data-rgb-r]').value, +$('[data-rgb-g]').value, +$('[data-rgb-b]').value);
+            setVal($('[data-color-hex]'), hex);
+            applyColor(hex);
+        }
+
+        /* ================================================================
+           Lab (?demo=themes): every game with the chosen look
+           ================================================================ */
+        let demoFrames = null, demoKey = '';
+        function renderDemo() {
+            const s = state;
+            const key = JSON.stringify([s.look, s.games, s.compact, s.marathon, s.texts, s.lineup]);
+            if (!demoFrames) {
+                const root = $('#demo');
+                const ids = [...s.lineup, ...CATALOG.map((c) => c.id).filter((id) => !s.lineup.includes(id))];
+                const items = [];
+                items.push({ cap: 'Antes de empezar', shot: null, vm: (st) => ({ ...viewModel({ ...st, phase: 'idle', target: { ...st.target, epoch: Date.now() + 754000 } }, Date.now()), layout: 'full' }) });
+                ids.forEach((id) => {
+                    const shot = BY_ID[id].shot ? REF_BASE + BY_ID[id].shot : null;
+                    items.push({ cap: gTitle(s, id) + ' · jugando (borde)', shot, vm: (st) => ({ phase: 'session', layout: 'compact', kind: 'game', themeId: id, label: null, timer: '47:12', big: null, status: null, paused: false, lineup: [] }) });
+                    items.push({ cap: gTitle(s, id) + ' · pausa (centrado)', shot, vm: (st) => ({ phase: 'break', layout: 'full', kind: 'game', themeId: id, label: st.texts.breakLabel, timer: '04:59', big: null, status: st.texts.upNext + ': ' + gTitle(st, id), paused: false, lineup: st.lineup.map((x, i) => ({ id: x, st: x === id ? 'current' : i < st.lineup.indexOf(id) ? 'played' : 'pending' })) }) });
+                });
+                items.push({ cap: 'Banner de fin de hora', shot: null, vm: (st) => ({ phase: 'break', layout: 'full', kind: 'banner', themeId: st.lineup[0] || 'gta3', label: null, timer: null, big: st.texts.hourDone, status: null, paused: false, lineup: [] }) });
+                items.push({ cap: 'Maratón terminada', shot: null, vm: (st) => ({ ...viewModel({ ...st, phase: 'finished', lastDone: null }, Date.now()), layout: 'full' }) });
+                root.innerHTML = '<h1 style="font-size:18px;margin:0">Laboratorio de temas · Maratón Saga GTA</h1>' +
+                    '<p class="hint">Cada recuadro es un fotograma 1920×1080 a escala, con una captura del juego detrás cuando la hay. Cambia el aspecto desde el panel: esta página se actualiza sola.</p>' +
+                    '<div class="demo-grid">' + items.map((it, i) => `<figure><div class="pframe${it.shot ? ' shot' : ''}" data-demo="${i}" style="${it.shot ? `background-image:url('${encodeURI(it.shot)}')` : ''}"></div><figcaption>${esc(it.cap)}</figcaption></figure>`).join('') + '</div>';
+                demoFrames = items.map((it, i) => ({ ...makeFrame($(`[data-demo="${i}"]`)), vm: it.vm }));
+            }
+            if (key === demoKey) return;
+            demoKey = key;
+            demoFrames.forEach((f) => { fitCanvas(f.canvas, f.frame); f.view.render(f.vm(s), s); });
+        }
+
+        /* ================================================================
+           Boot
+           ================================================================ */
+        measureDigitWidth();
+        if (VIEW === 'control') {
+            onair = $('[data-onair]');
+            onair.appendChild($('#stage'));       // the panel shows the real, live overlay
+        }
+        if (IS_PANEL) {
+            preview = makeFrame($('[data-preview]'));
+            wirePanel();
+            probeIcons(() => { lastLineupKey = ''; refresh(); });
+            const fs = $('[data-font-status]');
+            const pd = fontAvailable('Pricedown') || fontAvailable('Pricedown Bl');
+            fs.innerHTML = pd ? '<span class="ok">✓ Pricedown instalada</span>' : '<span class="bad">⚠ Pricedown no está instalada: se verá Impact</span>';
+        }
+        fitStage();
+        window.addEventListener('resize', () => { fitStage(); demoKey = ''; refresh(); });
+        refresh();
+        setInterval(refresh, TICK_MS);
+        // Fonts can settle after the first paint: re-measure once they have.
+        if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { measureDigitWidth(); stageView.reset(); demoKey = ''; refresh(); });
+    </script>
+</body>
+
+</html>

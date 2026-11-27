@@ -1,6 +1,6 @@
 # Spec — Timer de maratón GTA (`gta_marathon.html`)
 
-Estado: **diseño cerrado; siguiente paso, implementar (fase 1c en adelante)** · 2026-11-26
+Estado: **implementado (`gta_marathon.html`); falta el ensayo en OBS real (fase 5)** · 2026-11-26
 
 Overlay de OBS para la **«MARATÓN SAGA GTA — Desde GTA III a GTA VI»**: **1 hora por juego**,
 **5 minutos de pausa** entre juegos, una cuenta atrás antes del inicio y un estilo visual distinto
@@ -140,7 +140,8 @@ y por **el color de la sombra**, no por la fuente. Las fuentes por juego quedan 
 - **Calidad actual:** limpios III, VC, SA, IV, V (emblema de Fandom que aportaste en `.webp`), VI, LCS,
   VCS (SVG por capas), CTW y Advance, además de GTA 1, GTA 2 y London, cuyo logo ya es solo icono.
   TLAD y TBoGT salen de PNG pequeños, pero sirven.
-- **Cómo llegan al overlay:** como `<img>` con ruta relativa (`icons/<id>.png`), que funciona en `file://`.
+- **Cómo llegan al overlay:** como `<img>` con ruta relativa (`references/gta/icons/<id>.png`, desde la raíz
+  del repo), que funciona en `file://`. Si falta uno, se ve el título del juego en su lugar y el panel avisa.
   Son marcas registradas de Rockstar: se usan para identificar el juego que se está jugando y **no se
   suben al repo**.
 
@@ -295,26 +296,29 @@ a mano.
 |---|---|---|
 | **1a. Referencias y fuentes** ✅ hecho | Carátulas y capturas en `references/gta/`, comparador `compare-fonts.html`, `tools/embed-fonts.mjs` | Decidido: solo Pricedown |
 | **1b. Iconos y composición** ✅ hecho | Logos oficiales, `tools/extract-gta-icons.mjs` → `icons/`, comparador `compare-layout.html` | ✅ Disposición, sombra y colores elegidos (§4) |
-| **1c. Laboratorio de temas** | `?demo=themes` en el propio overlay: todos los juegos con lo elegido | Visto bueno final sobre el overlay real |
-| **2. Núcleo** | Máquina de estados + `resolve()` + transporte + persistencia, con tema neutral | Prueba con duraciones cortas (sesión de 1 min, pausa de 20 s): refrescar en cada fase retoma bien |
-| **3. Lineup y layouts** | Editor de catálogo, chips, `full`/`compact`, «A continuación» | Recorrido completo de 3 juegos con duraciones cortas |
-| **4. Temas y animaciones** | Temas aplicados por fase, fundido, banner de fin de sesión, ajuste del título | Verlo en OBS real: recorte inline + vista `?panel=off` con el dock |
-| **5. Ensayo general** | Maratón simulada completa con duraciones cortas en OBS | Sin saltos ni desincronías; cerrar y reabrir OBS a mitad de maratón retoma bien |
+| **1c. Laboratorio de temas** ✅ hecho | `?demo=themes` en el propio overlay: todos los juegos con lo elegido | Visto bueno final sobre el overlay real |
+| **2. Núcleo** ✅ hecho | Máquina de estados + `resolve()` + transporte + persistencia, con tema neutral | Prueba con duraciones cortas (sesión de 1 min, pausa de 20 s): refrescar en cada fase retoma bien |
+| **3. Lineup y layouts** ✅ hecho | Editor de catálogo, chips, `full`/`compact`, «A continuación» | Recorrido completo de 3 juegos con duraciones cortas |
+| **4. Temas y animaciones** ✅ hecho, falta verlo en OBS | Temas aplicados por fase, fundido, banner de fin de sesión, ajuste del título | Verlo en OBS real: recorte inline + vista `?panel=off` con el dock |
+| **5. Ensayo general** ⏳ pendiente (tú, en OBS) | Maratón simulada completa con duraciones cortas en OBS | Sin saltos ni desincronías; cerrar y reabrir OBS a mitad de maratón retoma bien |
 
 ---
 
 ## 10. Criterios de aceptación
 
-- [ ] Con hora objetivo 21:00, a las 20:47:30 el overlay muestra «EMPIEZA EN 12:30».
-- [ ] Al acabar los 60:00 la pausa empieza sola, sin intervención; al acabar la pausa queda en
+Verificados con `node tools/test-gta-marathon.mjs` (reloj simulado de Playwright) y capturas; los
+que dependen de OBS quedan para el ensayo.
+
+- [x] Con hora objetivo 21:00, a las 20:47:30 el overlay muestra «EMPIEZA EN 12:30».
+- [x] Al acabar los 60:00 la pausa empieza sola, sin intervención; al acabar la pausa queda en
       «PREPARADOS» y **no** arranca hasta que pulsas.
-- [ ] Al acabar el último juego no hay pausa: pasa directamente a «¡MARATÓN COMPLETADA!».
-- [ ] Si refrescas el Browser Source a mitad de una sesión, el timer sigue en el mismo segundo.
-- [ ] Si cierras OBS 8 minutos con 3 minutos de sesión por delante y lo vuelves a abrir, aparece
+- [x] Al acabar el último juego no hay pausa: pasa directamente a «¡MARATÓN COMPLETADA!».
+- [x] Si refrescas el Browser Source a mitad de una sesión, el timer sigue en el mismo segundo.
+- [x] Si cierras OBS 8 minutos con 3 minutos de sesión por delante y lo vuelves a abrir, aparece
       `ready` con el siguiente juego.
-- [ ] Cada juego se ve con su icono y su color. Si falta un icono o Pricedown, el panel avisa.
-- [ ] La vista previa de temas del panel nunca aparece en el stage.
-- [ ] Todo funciona sin internet.
+- [x] Cada juego se ve con su icono y su color. Si falta un icono o Pricedown, el panel avisa.
+- [x] La vista previa de temas del panel nunca aparece en el stage.
+- [x] Todo funciona sin internet (el archivo no referencia ninguna URL externa: solo Pricedown instalada e iconos locales).
 
 ---
 

@@ -337,3 +337,55 @@ que dependen de OBS quedan para el ensayo.
   icono oficial y la sombra de color de «grand theft auto». El timer pasa a ser lo más grande.
 - Composición y colores: elegidos en `compare-layout.html` (§4.1 y §4.3).
 - Icono de GTA V: el emblema de Fandom, que aportaste en `.webp`.
+
+---
+
+## 12. Sonido (propuesta en refinamiento · 2026-11-26)
+
+Requisito añadido después de la v1: que la fuente de OBS tenga sonido propio, **solo lo justo**, y que el
+panel permita probarlo para ajustar el nivel en el mezclador de OBS.
+
+### 12.1 Momentos con sonido
+
+Las variantes se escuchan y eligen en
+[`references/gta/compare-sounds.html`](../references/gta/compare-sounds.html) (3 por momento, con volumen
+relativo y una simulación de ≈20 s del final de una hora).
+
+| Momento | Cuándo | Propuesta por defecto |
+|---|---|---|
+| Aviso | Una vez, X antes de que acabe la hora (1, 2 o 5 min) | Activado, 1 min |
+| Cuenta final | Un sonido por segundo en los últimos N s de la hora (3, 5 o 10); el último, distinto | Activado, 5 s |
+| Hora completada | Con el banner «¡HORA COMPLETADA!» | Activado |
+| Fin de la pausa | Los últimos segundos de la pausa (3-2-1) o un golpe al llegar a cero; opcionalmente también al llegar la hora de inicio | Activado |
+| Empieza un juego | Al pulsar «Iniciar» (también el primer juego) | Activado |
+| Maratón completada | Con «¡MARATÓN COMPLETADA!» | Activado |
+
+Con la pausa de emergencia activa no suena nada de la cuenta (el tiempo está parado).
+
+### 12.2 Cómo funciona
+
+- **Sintetizado con Web Audio**: sin archivos, sin red, sonidos inventados (no copiados de los juegos).
+  Opcional, si se decide: un archivo de audio propio por momento (local, fuera del repo).
+- **Solo suena el overlay que está en OBS** (vista inline o `?panel=off`), nunca el panel suelto
+  (`?control=1`): si sonaran los dos, se oiría doble o fuera del mezclador de OBS.
+- **«Probar» desde el panel** manda la orden al overlay por el mismo canal que el resto del estado, así
+  que el sonido de prueba sale **por la fuente de OBS** y se ajusta en su mezclador. En la vista inline es
+  el mismo documento.
+- **Sin repeticiones**: cada sonido se dispara solo si su instante cayó en el último segundo y medio, y
+  se recuerda cuál sonó. Refrescar la fuente o reabrir OBS no repite sonidos viejos.
+- **OBS**: en la Browser Source hay que marcar **«Controlar el audio mediante OBS»**; aparece entonces como
+  una fuente más en el mezclador (volumen, silencio, monitorización). OBS permite reproducir audio sin
+  clic previo; en un navegador normal, el panel avisa de que hay que hacer un clic para activar el sonido.
+
+### 12.3 Panel: sección «Sonido»
+
+- Silenciar todo y volumen general del overlay.
+- Por momento: activado/apagado, variante, volumen relativo y botón **▶ Probar**.
+- **▶ Probar secuencia** (el final de una hora comprimido) y **tono de prueba de 5 s** a volumen constante,
+  para fijar el nivel en el mezclador de OBS sin esperar a que suene algo.
+
+### 12.4 Preguntas abiertas
+
+1. Elegir variante, volumen y opciones de cada momento en `compare-sounds.html`.
+2. ¿Archivos de audio propios por momento, además de los sintetizados?
+3. ¿Aviso también antes de que acabe la **pausa** (p. ej. 1 min), para volver a tiempo?

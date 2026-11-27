@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<!--
+  Comparador de sonidos — Maratón Saga GTA
+  Página de trabajo local (no es un overlay). Se abre con doble clic.
+
+  Todos los sonidos se sintetizan aquí mismo con Web Audio: no hay archivos que
+  descargar ni nada que se vaya a internet, y son inventados (inspirados en el
+  ambiente de la saga, no copiados de los juegos).
+-->
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sonidos GTA · comparador</title>
+    <style>
+        :root {
+            --bg: #0c0d14;
+            --card: #151724;
+            --line: #2a2d44;
+            --ink: #e9ebf5;
+            --mute: #8d93b5;
+            --pick: #4ee08a;
+        }
+
+        * { box-sizing: border-box; }
+
+        body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 'Segoe UI', system-ui, sans-serif; }
+
+        header {
+            position: sticky; top: 0; z-index: 5; background: rgba(12, 13, 20, .95);
+            border-bottom: 1px solid var(--line); padding: 10px 20px;
+            display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: center;
+        }
+
+        header h1 { font-size: 16px; margin: 0; }
+        main { max-width: 1100px; margin: 0 auto; padding: 16px 20px 60px; }
+        .intro { color: var(--mute); max-width: 900px; }
+        .intro b { color: var(--ink); }
+
+        button {
+            font: inherit; color: var(--ink); background: #23263d;
+            border: 1px solid #3a3e61; border-radius: 7px; padding: 6px 11px; cursor: pointer;
+        }
+
+        button.on { background: #3d49b8; border-color: #6b78ff; }
+        button.play { background: #1d5c3a; border-color: #2e9b5e; }
+
+        .ev { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px; margin-top: 14px; display: flex; flex-direction: column; gap: 10px; }
+        .ev.off { opacity: .55; }
+        .ev-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+        .ev-head h3 { margin: 0; font-size: 16px; }
+        .when { color: var(--mute); font-size: 13px; }
+        .vars { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 8px; }
+
+        .var { display: flex; align-items: center; gap: 8px; padding: 8px; border: 2px solid var(--line); border-radius: 10px; background: #0f1019; cursor: pointer; }
+        .var.picked { border-color: var(--pick); }
+        .var .nm { font-weight: 700; }
+        .var .ds { color: var(--mute); font-size: 12px; }
+        .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--mute); }
+        input[type=range] { accent-color: #5b6bff; width: 160px; }
+
+        #summary { margin-top: 28px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
+        #summary textarea { width: 100%; min-height: 200px; background: #0b0c14; color: var(--ink); border: 1px solid var(--line); border-radius: 8px; font: 12px/1.5 Consolas, monospace; padding: 10px; }
+    </style>
+</head>
+
+<body>
+    <header>
+        <h1>Sonidos · Maratón Saga GTA</h1>
+        <div class="row">Volumen general <input type="range" min="0" max="1" step="0.01" data-master></div>
+        <button class="play" data-sequence>▶ Simular final de una hora (≈20 s)</button>
+        <button data-stop>■ Parar</button>
+    </header>
+
+    <main>
+        <p class="intro">
+            Para cada momento hay <b>tres variantes</b>: pulsa ▶ para oírla y haz clic en la tarjeta para elegirla.
+            Puedes <b>apagar</b> los momentos que no quieras y fijar el volumen de cada uno respecto a los demás
+            (el volumen final lo ajustarás en el mezclador de OBS). «Simular final de una hora» reproduce, en
+            unos 20 segundos y con tus elecciones, lo que se oiría desde el aviso hasta que empieza el siguiente
+            juego. Al final tienes el resumen para pegármelo.
+        </p>
+        <div id="events"></div>
+        <section id="summary">
+            <div class="row" style="justify-content:space-between"><span>Tus elecciones</span><span><button data-copy>Copiar</button> <button data-reset>Restablecer</button></span></div>
+            <textarea readonly data-out></textarea>
+        </section>
+    </main>
+
+    <script>
+        'use strict';
+        /* ================================================================
+           Tiny synth (Web Audio). Everything is built from tones and noise.
+           ================================================================ */
+        let AC = null, MASTER = null, live = [];
+        function ctx() {
+            if (!AC) {
+                AC = new (window.AudioContext || window.webkitAudioContext)();
+                MASTER = AC.createGain(); MASTER.gain.value = ui.master;
+                const comp = AC.createDynamicsCompressor();       // keeps stacked chords from clipping
+                MASTER.connect(comp); comp.connect(AC.destination);
+            }
+            if (AC.state === 'suspended') AC.resume();
+            return AC;
+        }
+        const N = (n) => 440 * Math.pow(2, (n - 69) / 12);          // MIDI note -> Hz
+
+        // tone: one oscillator with an envelope (and optional pitch glide / lowpass sweep)
+        function tone(out, at, o) {
+            const a = ctx(), t0 = a.currentTime + at;
+            const osc = a.createOscillator(), g = a.createGain();
+            osc.type = o.type || 'sine';
+            osc.frequency.setValueAtTime(o.f, t0);
+            if (o.f2) osc.frequency.exponentialRampToValueAtTime(o.f2, t0 + (o.glide || o.d));
+            if (o.detune) osc.detune.value = o.detune;
+            let node = osc;
+            if (o.lp) {
+                const f = a.createBiquadFilter(); f.type = 'lowpass'; f.Q.value = o.q || .7;
+                f.frequency.setValueAtTime(o.lp, t0);
+                if (o.lp2) f.frequency.exponentialRampToValueAtTime(o.lp2, t0 + (o.d * .8));
+                node.connect(f); node = f;
+            }
+            const v = o.v == null ? .25 : o.v, atk = o.a || .005, rel = o.r == null ? .12 : o.r;
+            g.gain.setValueAtTime(0, t0);
+            g.gain.linearRampToValueAtTime(v, t0 + atk);
+            g.gain.setValueAtTime(v, t0 + Math.max(atk, o.d - rel));
+            g.gain.exponentialRampToValueAtTime(.0001, t0 + o.d);
+            node.connect(g); g.connect(out);
+            osc.start(t0); osc.stop(t0 + o.d + .05);
+            live.push(osc);
+        }
+
+        function noise(out, at, o) {
+            const a = ctx(), t0 = a.currentTime + at, len = Math.ceil(a.sampleRate * o.d);
+            const buf = a.createBuffer(1, len, a.sampleRate), ch = buf.getChannelData(0);
+            for (let i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
+            const src = a.createBufferSource(); src.buffer = buf;
+            const f = a.createBiquadFilter(); f.type = o.type || 'bandpass'; f.Q.value = o.q || 1;
+            f.frequency.setValueAtTime(o.f || 2000, t0);
+            if (o.f2) f.frequency.exponentialRampToValueAtTime(o.f2, t0 + o.d);
+            const g = a.createGain(), v = o.v == null ? .3 : o.v;
+            g.gain.setValueAtTime(0, t0);
+            g.gain.linearRampToValueAtTime(v, t0 + (o.a || .003));
+            g.gain.exponentialRampToValueAtTime(.0001, t0 + o.d);
+            src.connect(f); f.connect(g); g.connect(out);
+            src.start(t0); src.stop(t0 + o.d + .05);
+            live.push(src);
+        }
+
+        const chord = (out, at, notes, o) => notes.forEach((n) => tone(out, at, { ...o, f: N(n) }));
+        // A "brass" note: two detuned saws through a lowpass that opens.
+        const brass = (out, at, n, d, v = .09) => [-7, 7].forEach((dt) => tone(out, at, { f: N(n), type: 'sawtooth', d, v, a: .02, r: .15, detune: dt, lp: 700, lp2: 3200 }));
+
+        /* ================================================================
+           Sounds. Each variant gets an output node (per-event gain).
+           ================================================================ */
+        const SOUNDS = {
+            warn: [
+                { nm: 'Campanilla', ds: 'Dos notas limpias, descendentes', fn: (o) => { tone(o, 0, { f: N(88), d: .7, v: .28, r: .6 }); tone(o, 0, { f: N(100), d: .4, v: .06, r: .35 }); tone(o, .2, { f: N(83), d: .9, v: .28, r: .8 }); } },
+                { nm: 'Busca', ds: 'Doble pitido de buscapersonas', fn: (o) => { [0, .14, .5, .64].forEach((t) => tone(o, t, { f: 1760, type: 'square', d: .08, v: .09, r: .02, lp: 3200 })); } },
+                { nm: 'Radio', ds: 'Clic de radio de policía + dos tonos', fn: (o) => { noise(o, 0, { d: .07, f: 2500, v: .35 }); tone(o, .06, { f: 660, type: 'triangle', d: .16, v: .22 }); tone(o, .24, { f: 990, type: 'triangle', d: .28, v: .22 }); noise(o, .5, { d: .06, f: 2500, v: .25 }); } },
+            ],
+            tick: [
+                { nm: 'Reloj', ds: 'Tic seco; el último, una campanada', fn: (o, last) => last ? (tone(o, 0, { f: N(84), d: 1.1, v: .3, r: 1 }), tone(o, 0, { f: N(96), d: .5, v: .08, r: .4 })) : noise(o, 0, { d: .03, type: 'highpass', f: 3000, v: .5 }) },
+                { nm: 'Pitido suave', ds: 'Beep corto; el último, más agudo y largo', fn: (o, last) => tone(o, 0, last ? { f: 1760, d: .6, v: .25, r: .45 } : { f: 880, d: .1, v: .22, r: .06 }) },
+                { nm: 'HUD', ds: 'Beep cuadrado tipo marcador de juego', fn: (o, last) => tone(o, 0, last ? { f: 1500, type: 'square', d: .5, v: .1, r: .3, lp: 3500 } : { f: 1000, type: 'square', d: .07, v: .1, r: .02, lp: 3000 }) },
+            ],
+            done: [
+                { nm: 'Fanfarria', ds: 'Metales sintéticos: arpegio y acorde mayor', fn: (o) => { [60, 64, 67].forEach((n, i) => brass(o, i * .13, n, .16)); [60, 64, 67, 72].forEach((n) => brass(o, .42, n, 1.5, .07)); tone(o, .42, { f: N(36), type: 'triangle', d: 1.4, v: .25 }); } },
+                { nm: 'Arcade', ds: 'Arpegio cuadrado rápido hacia arriba', fn: (o) => { [72, 76, 79, 84, 88, 91].forEach((n, i) => tone(o, i * .065, { f: N(n), type: 'square', d: .11, v: .08, r: .03, lp: 4000 })); chord(o, .42, [84, 91], { type: 'square', d: .7, v: .06, r: .5, lp: 3500 }); } },
+                { nm: 'Synthwave', ds: 'Acorde ochentero con golpe (aire Vice City)', fn: (o) => { noise(o, 0, { d: .5, type: 'lowpass', f: 900, f2: 200, v: .45 }); tone(o, 0, { f: 110, f2: 45, d: .45, v: .5 }); [57, 64, 69, 72, 76].forEach((n) => [-9, 9].forEach((dt) => tone(o, .02, { f: N(n), type: 'sawtooth', d: 2.2, v: .045, a: .25, r: 1.2, detune: dt, lp: 900, lp2: 2600 }))); } },
+            ],
+            breakEnd: [
+                { nm: 'Salida 3-2-1', ds: 'Tres pitidos en los últimos 3 s y uno largo al llegar a cero', count: true, fn: (o, last) => tone(o, 0, last ? { f: 880, d: .8, v: .25, r: .5 } : { f: 440, d: .25, v: .25, r: .1 }) },
+                { nm: 'Golpe', ds: 'Un único «whoosh + golpe» al llegar a cero', fn: (o) => { noise(o, 0, { d: .55, f: 300, f2: 4000, q: 2, v: .35, a: .4 }); tone(o, .5, { f: 130, f2: 45, d: .5, v: .55 }); noise(o, .5, { d: .25, type: 'lowpass', f: 1500, v: .4 }); } },
+                { nm: 'Sirena corta', ds: 'Un aullido de sirena de policía', fn: (o) => { [0, .45].forEach((t) => tone(o, t, { f: 650, f2: 1350, glide: .4, type: 'sawtooth', d: .45, v: .08, a: .02, r: .05, lp: 2500 })); } },
+            ],
+            start: [
+                { nm: 'Ding-dong', ds: 'Dos notas ascendentes', fn: (o) => { tone(o, 0, { f: N(79), d: .5, v: .28, r: .4 }); tone(o, .18, { f: N(84), d: .9, v: .28, r: .8 }); } },
+                { nm: 'Power-up', ds: 'Barrido ascendente de videojuego', fn: (o) => { tone(o, 0, { f: 220, f2: 1320, glide: .45, type: 'square', d: .5, v: .08, a: .01, r: .1, lp: 3000 }); tone(o, .45, { f: 1320, type: 'square', d: .25, v: .07, r: .2, lp: 3000 }); } },
+                { nm: 'Golpe', ds: 'El mismo golpe que en «fin de la pausa»', fn: (o) => SOUNDS.breakEnd[1].fn(o) },
+            ],
+            finished: [
+                { nm: 'Gran fanfarria', ds: 'La fanfarria, más larga y con remate', fn: (o) => { [60, 64, 67].forEach((n, i) => brass(o, i * .13, n, .16)); [60, 64, 67, 72].forEach((n) => brass(o, .42, n, .5, .07)); [65, 69, 72].forEach((n, i) => brass(o, 1 + i * .13, n, .16)); [67, 71, 74, 79].forEach((n) => brass(o, 1.42, n, 2.2, .07)); tone(o, 1.42, { f: N(31), type: 'triangle', d: 2.1, v: .3 }); } },
+                { nm: 'Arcade final', ds: 'Arpegio doble y acorde sostenido', fn: (o) => { [72, 76, 79, 84, 76, 79, 84, 88, 79, 84, 88, 91].forEach((n, i) => tone(o, i * .07, { f: N(n), type: 'square', d: .1, v: .07, r: .03, lp: 4000 })); chord(o, .9, [84, 88, 91, 96], { type: 'square', d: 1.4, v: .045, r: 1, lp: 3500 }); } },
+                { nm: 'Synthwave final', ds: 'Golpe y dos acordes largos', fn: (o) => { SOUNDS.done[2].fn(o); [53, 60, 65, 69, 72].forEach((n) => [-9, 9].forEach((dt) => tone(o, 1.6, { f: N(n), type: 'sawtooth', d: 2.6, v: .045, a: .3, r: 1.4, detune: dt, lp: 900, lp2: 2600 }))); } },
+            ],
+        };
+
+        const EVENTS = [
+            { id: 'warn', title: 'Aviso antes de que acabe la hora', when: 'Un solo aviso, mientras juegas, para que sepas que queda poco.', opt: { key: 'warnAt', label: 'Antes del final', vals: [['60', '1 min'], ['120', '2 min'], ['300', '5 min']] } },
+            { id: 'tick', title: 'Cuenta final de la hora', when: 'Un sonido por segundo en los últimos segundos; el último, distinto.', opt: { key: 'tickFrom', label: 'Últimos', vals: [['3', '3 s'], ['5', '5 s'], ['10', '10 s']] } },
+            { id: 'done', title: 'Hora completada', when: 'Suena con el banner «¡HORA COMPLETADA!», justo al empezar la pausa.' },
+            { id: 'breakEnd', title: 'Fin de la pausa', when: 'Avisa de que la pausa se acaba y el overlay pasa a «PREPARADOS».', opt: { key: 'alsoIdle', label: 'También al llegar la hora de inicio («EN BREVE»)', vals: [['yes', 'Sí'], ['no', 'No']] } },
+            { id: 'start', title: 'Empieza un juego', when: 'Al pulsar «Iniciar» (también el primer juego de la maratón).' },
+            { id: 'finished', title: 'Maratón completada', when: 'Con la pantalla «¡MARATÓN COMPLETADA!», tras el último juego.' },
+        ];
+
+        /* ================================================================
+           UI state (only in this browser)
+           ================================================================ */
+        const KEY = 'gta_sound_compare_v1';
+        const DEF = { master: .8, ev: {} };
+        EVENTS.forEach((e) => { DEF.ev[e.id] = { on: true, pick: 0, vol: 1 }; if (e.opt) DEF.ev[e.id][e.opt.key] = e.opt.vals[0][0]; });
+        DEF.ev.tick.on = true; DEF.ev.tick.tickFrom = '5';
+        let ui = JSON.parse(JSON.stringify(DEF));
+        try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s) { ui.master = s.master ?? ui.master; for (const k in ui.ev) Object.assign(ui.ev[k], s.ev?.[k] || {}); } } catch (e) { }
+        const save = () => { try { localStorage.setItem(KEY, JSON.stringify(ui)); } catch (e) { } };
+
+        function outFor(id) {
+            const g = ctx().createGain(); g.gain.value = ui.ev[id].vol; g.connect(MASTER); return g;
+        }
+        // Play one variant; "count" variants and the tick play their short sequence.
+        function play(id, i, opts = {}) {
+            const v = SOUNDS[id][i], o = outFor(id);
+            if (id === 'tick' && !opts.single) {
+                const n = Math.min(+ui.ev.tick.tickFrom, 5);   // preview: at most 5 ticks
+                for (let k = n; k >= 1; k--) setTimeout(() => v.fn(outFor(id), k === 1), (n - k) * 1000);
+                return;
+            }
+            if (v.count && !opts.single) {
+                [3, 2, 1, 0].forEach((k, j) => setTimeout(() => v.fn(outFor(id), k === 0), j * 1000));
+                return;
+            }
+            v.fn(o, !!opts.last);
+        }
+
+        function stopAll() { live.forEach((n) => { try { n.stop(); } catch (e) { } }); live = []; timers.forEach(clearTimeout); timers = []; }
+        let timers = [];
+        const at = (ms, fn) => timers.push(setTimeout(fn, ms));
+
+        // ≈20 s: warning, last ticks, hour done, (short) break end, next game starts.
+        function sequence() {
+            stopAll(); ctx();
+            let t = 0;
+            const E = ui.ev;
+            if (E.warn.on) { at(t, () => play('warn', E.warn.pick)); t += 3000; }
+            if (E.tick.on) {
+                const n = Math.min(+E.tick.tickFrom, 10);
+                for (let k = n; k >= 1; k--) at(t + (n - k) * 1000, () => SOUNDS.tick[E.tick.pick].fn(outFor('tick'), k === 1));
+                t += n * 1000;
+            } else t += 1000;
+            if (E.done.on) at(t, () => play('done', E.done.pick)); t += 4000;
+            if (E.breakEnd.on) {
+                const v = SOUNDS.breakEnd[E.breakEnd.pick];
+                if (v.count) { [3, 2, 1, 0].forEach((k, j) => at(t + j * 1000, () => v.fn(outFor('breakEnd'), k === 0))); t += 5000; }
+                else { at(t, () => v.fn(outFor('breakEnd'))); t += 3000; }
+            }
+            if (E.start.on) at(t, () => play('start', E.start.pick));
+        }
+
+        function render() {
+            document.getElementById('events').innerHTML = EVENTS.map((e) => {
+                const E = ui.ev[e.id];
+                return `<section class="ev${E.on ? '' : ' off'}"><div class="ev-head"><h3>${e.title}</h3>` +
+                    `<span class="row"><button data-on="${e.id}" class="${E.on ? 'on' : ''}">${E.on ? 'Activado' : 'Apagado'}</button>` +
+                    `Volumen <input type="range" min="0" max="1.5" step="0.05" value="${E.vol}" data-vol="${e.id}"></span></div>` +
+                    `<div class="when">${e.when}</div>` +
+                    (e.opt ? `<div class="row">${e.opt.label}: ${e.opt.vals.map(([v, l]) => `<button data-opt="${e.id}" data-key="${e.opt.key}" data-v="${v}" class="${E[e.opt.key] === v ? 'on' : ''}">${l}</button>`).join('')}</div>` : '') +
+                    `<div class="vars">${SOUNDS[e.id].map((s, i) => `<div class="var${E.pick === i ? ' picked' : ''}" data-pick="${e.id}" data-i="${i}">` +
+                        `<button class="play" data-play="${e.id}" data-i="${i}">▶</button><div><div class="nm">${s.nm}${E.pick === i ? ' ✔' : ''}</div><div class="ds">${s.ds}</div></div></div>`).join('')}</div></section>`;
+            }).join('');
+            document.querySelector('[data-master]').value = ui.master;
+            summary();
+        }
+
+        function summary() {
+            const lines = [`Volumen general: ${Math.round(ui.master * 100)}%`, ''];
+            EVENTS.forEach((e) => {
+                const E = ui.ev[e.id];
+                let l = `${e.title}: ${E.on ? SOUNDS[e.id][E.pick].nm : 'APAGADO'}`;
+                if (E.on) { l += ` · vol ${Math.round(E.vol * 100)}%`; if (e.opt) l += ` · ${e.opt.label.toLowerCase()}: ${e.opt.vals.find(([v]) => v === E[e.opt.key])[1]}`; }
+                lines.push(l);
+            });
+            document.querySelector('[data-out]').value = lines.join('\n');
+        }
+
+        document.addEventListener('click', (e) => {
+            const b = e.target.closest('button,[data-pick]'); if (!b) return;
+            if (b.dataset.play) { e.stopPropagation(); play(b.dataset.play, +b.dataset.i); return; }
+            if (b.dataset.on) { ui.ev[b.dataset.on].on = !ui.ev[b.dataset.on].on; }
+            else if (b.dataset.opt) { ui.ev[b.dataset.opt][b.dataset.key] = b.dataset.v; }
+            else if (b.dataset.pick) { ui.ev[b.dataset.pick].pick = +b.dataset.i; play(b.dataset.pick, +b.dataset.i); }
+            else if (b.hasAttribute('data-sequence')) { sequence(); return; }
+            else if (b.hasAttribute('data-stop')) { stopAll(); return; }
+            else if (b.hasAttribute('data-copy')) { const t = document.querySelector('[data-out]'); t.select(); try { navigator.clipboard.writeText(t.value); } catch (er) { document.execCommand('copy'); } return; }
+            else if (b.hasAttribute('data-reset')) { ui = JSON.parse(JSON.stringify(DEF)); }
+            else return;
+            save(); render();
+        });
+        document.addEventListener('input', (e) => {
+            if (e.target.dataset.vol) { ui.ev[e.target.dataset.vol].vol = +e.target.value; save(); summary(); }
+            if (e.target.hasAttribute('data-master')) { ui.master = +e.target.value; if (MASTER) MASTER.gain.value = ui.master; save(); summary(); }
+        });
+        render();
+    </script>
+</body>
+
+</html>

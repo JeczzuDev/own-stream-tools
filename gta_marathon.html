@@ -660,6 +660,27 @@
             display: inline-block;
         }
 
+        .snd-list {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .snd-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+            background: #1b1f3d;
+            border: 1px solid #2c3260;
+            border-radius: 8px;
+            padding: 6px 10px;
+        }
+
+        .snd-row input[type="range"] {
+            flex: 0 1 120px;
+        }
+
         /* 16:9 preview frames (panel + demo); checkerboard shows transparency */
         .pframe {
             position: relative;
@@ -931,6 +952,68 @@
             </div>
 
             <div class="sec">
+                <div class="sec-head"><span>Sonido</span><span class="hint" data-snd-status></span></div>
+                <div class="row">
+                    <div class="seg" data-seg="sound.enabled"><button data-val="true">🔊 Activado</button><button data-val="false">🔇 Silenciado</button></div>
+                    <span class="lbl">Volumen general</span><input type="range" min="0" max="1" step="0.05" data-snd-vol="master"><span class="unit" data-snd-echo="master"></span>
+                </div>
+                <div class="snd-list">
+                    <div class="snd-row">
+                        <span class="lbl w">Aviso</span>
+                        <div class="seg" data-seg="sound.warn.on"><button data-val="true">Sí</button><button data-val="false">No</button></div>
+                        <input type="range" min="0" max="1" step="0.05" data-snd-vol="warn"><span class="unit" data-snd-echo="warn"></span>
+                        <button class="btn sm" data-snd-test="warn">▶ Probar</button>
+                        <div class="seg" data-seg="sound.warn.at"><button data-val="60">1 min antes</button><button data-val="120">2 min</button><button data-val="300">5 min</button></div>
+                        <span class="hint">El busca o el móvil del juego que se está jugando.</span>
+                    </div>
+                    <div class="snd-row">
+                        <span class="lbl w">Cuenta final</span>
+                        <div class="seg" data-seg="sound.tick.on"><button data-val="true">Sí</button><button data-val="false">No</button></div>
+                        <input type="range" min="0" max="1" step="0.05" data-snd-vol="tick"><span class="unit" data-snd-echo="tick"></span>
+                        <button class="btn sm" data-snd-test="tick">▶ Probar</button>
+                        <div class="seg" data-seg="sound.tick.from"><button data-val="3">Últimos 3 s</button><button data-val="5">5 s</button><button data-val="10">10 s</button></div>
+                        <span class="hint">Clic del menú de IV; el último, el paquete oculto de VC.</span>
+                    </div>
+                    <div class="snd-row">
+                        <span class="lbl w">Hora completada</span>
+                        <div class="seg" data-seg="sound.done.on"><button data-val="true">Sí</button><button data-val="false">No</button></div>
+                        <input type="range" min="0" max="1" step="0.05" data-snd-vol="done"><span class="unit" data-snd-echo="done"></span>
+                        <button class="btn sm" data-snd-test="done">▶ Probar</button>
+                        <span class="hint">El «misión superada» del juego que termina.</span>
+                    </div>
+                    <div class="snd-row">
+                        <span class="lbl w">Fin de la pausa</span>
+                        <div class="seg" data-seg="sound.breakEnd.on"><button data-val="true">Sí</button><button data-val="false">No</button></div>
+                        <input type="range" min="0" max="1" step="0.05" data-snd-vol="breakEnd"><span class="unit" data-snd-echo="breakEnd"></span>
+                        <button class="btn sm" data-snd-test="breakEnd">▶ Probar</button>
+                        <span class="lbl">También a la hora de inicio</span><div class="seg" data-seg="sound.breakEnd.alsoIdle"><button data-val="true">Sí</button><button data-val="false">No</button></div>
+                        <span class="hint">3-2-1 con el clic de IV y el cambio de personaje de V a cero.</span>
+                    </div>
+                    <div class="snd-row">
+                        <span class="lbl w">Empieza un juego</span>
+                        <div class="seg" data-seg="sound.start.on"><button data-val="true">Sí</button><button data-val="false">No</button></div>
+                        <input type="range" min="0" max="1" step="0.05" data-snd-vol="start"><span class="unit" data-snd-echo="start"></span>
+                        <button class="btn sm" data-snd-test="start">▶ Probar</button>
+                        <span class="hint">«Ah shit, here we go again» al pulsar Iniciar.</span>
+                    </div>
+                    <div class="snd-row">
+                        <span class="lbl w">Maratón completada</span>
+                        <div class="seg" data-seg="sound.finished.on"><button data-val="true">Sí</button><button data-val="false">No</button></div>
+                        <input type="range" min="0" max="1" step="0.05" data-snd-vol="finished"><span class="unit" data-snd-echo="finished"></span>
+                        <button class="btn sm" data-snd-test="finished">▶ Probar</button>
+                        <span class="hint">Tema de GTA IV (12 s), tras el «misión superada» del último juego.</span>
+                    </div>
+                </div>
+                <div class="row"><span class="lbl">Probar «Aviso» y «Hora completada» como</span><div class="chips-sel" data-snd-games></div></div>
+                <div class="row">
+                    <button class="btn sm" data-snd-test="seq">▶ Simular final de una hora</button>
+                    <button class="btn sm" data-snd-test="tone">▶ Tono de prueba (5 s)</button>
+                    <button class="btn sm stop" data-snd-test="stop">■ Parar</button>
+                </div>
+                <div class="hint" data-snd-hint></div>
+            </div>
+
+            <div class="sec">
                 <div class="sec-head">Textos de pantalla</div>
                 <div data-texts></div>
             </div>
@@ -1078,6 +1161,18 @@
                     titleLayout: 'stack', shadowBlur: 3, shadowOffset: 7,
                     timerShadow: true, timerSize: 'm', banner: true, neutralColor: '#000000',
                 },
+                // Spec §12. Chosen on 2026-11-26 in references/gta/compare-sounds.html.
+                sound: {
+                    enabled: true, master: .5,
+                    warn: { on: false, vol: .75, at: 60 },
+                    tick: { on: true, vol: .75, from: 10 },
+                    done: { on: true, vol: .75 },
+                    breakEnd: { on: true, vol: .75, alsoIdle: true },
+                    start: { on: true, vol: .75 },
+                    finished: { on: true, vol: .75 },
+                },
+                gameStartAt: 0,                    // epoch the operator last pressed Iniciar (for the sound)
+                soundTest: null,                   // { what, game, at, n } — the panel asks the display to play
                 rev: 0,
             };
         }
@@ -1453,6 +1548,7 @@
                 return;                            // saveState() calls refresh() again
             }
             if (VIEW !== 'demo') stageView.render(viewModel(rs, now), rs);
+            if (PLAYS_SOUND) soundTick(rs, now);
             if (IS_PANEL) syncPanel(rs, now);
             if (VIEW === 'demo') renderDemo();
         }
@@ -1462,6 +1558,167 @@
             beat();
             setInterval(beat, HB_MS);
             document.addEventListener('visibilitychange', beat);
+        }
+
+        /* ================================================================
+           Sound (spec §12)
+           Only the overlay plays (inline / ?panel=off), never the bare panel:
+           otherwise it would sound twice, or outside OBS's mixer. Every cue is
+           derived from the resolved state with its exact instant, so a refresh
+           or a reopened OBS never replays an old sound.
+           ================================================================ */
+        const SOUND_BASE = 'references/gta/sounds/';
+        const SFX = {
+            warn: {
+                max: 4, fallback: 'warn-gta5-notification.mp3',
+                byGame: { gta3: 'warn-gta3-pager.mp3', lcs: 'warn-gta3-pager.mp3', vc: 'warn-vc-pager.ogg', vcs: 'warn-vc-pager.ogg', gta4: 'warn-gta4-pager.mp3', tlad: 'warn-gta4-pager.mp3', tbogt: 'warn-gta4-pager.mp3', gta5: 'warn-gta5-notification.mp3', gta6: 'warn-gtao-text.mp3' },
+            },
+            tick: 'tick-gta4-menu.mp3', tickLast: 'tick-vc-hidden-package.wav',
+            done: {
+                max: 8, fallback: 'done-sa.mp3',        // VI and games without their own jingle
+                byGame: { gta3: 'done-gta3.mp3', lcs: 'done-gta3.mp3', vc: 'done-vc.mp3', vcs: 'done-vc.mp3', sa: 'done-sa.mp3', gta4: 'done-gta4.mp3', tlad: 'done-gta4.mp3', tbogt: 'done-gta4.mp3', ctw: 'done-gta4.mp3', gta5: 'done-gta5.mp3' },
+            },
+            countTick: 'tick-gta4-menu.mp3', countZero: 'ready-gta5-switch.mp3',
+            start: 'ready-cj-here-we-go.mp3',
+            finished: 'fin-gta4-theme.mp3', finishedMax: 12, finishedDelay: 7000,   // after the last jingle
+        };
+        const sfxFor = (def, id) => def.byGame[id] || def.fallback;
+        const SOUND_OFF_HERE = ['off', '0', 'no', 'false'].includes((PARAMS.get('sound') || '').toLowerCase());
+        const PLAYS_SOUND = IS_DISPLAY && !SOUND_OFF_HERE;
+        const AUDIO_KEY = 'gtam_audio_' + ID;      // display -> panel: can it play? ('ok' | 'blocked')
+
+        let liveAudio = [], audioCtx = null, toneNodes = [];
+        function reportAudio(st) { try { localStorage.setItem(AUDIO_KEY, JSON.stringify({ st, t: Date.now() })); } catch (e) { } }
+
+        function playFile(file, vol, max) {
+            const a = new Audio(encodeURI(SOUND_BASE + file));
+            const v = Math.max(0, Math.min(1, vol));
+            a.volume = v;
+            a.play().then(() => reportAudio('ok'), (e) => { if (e && e.name === 'NotAllowedError') reportAudio('blocked'); });
+            liveAudio.push(a);
+            a.addEventListener('ended', () => { liveAudio = liveAudio.filter((x) => x !== a); });
+            if (max) setTimeout(() => {               // fade out over 0.6 s, then stop
+                const t0 = Date.now();
+                const iv = setInterval(() => {
+                    const k = 1 - (Date.now() - t0) / 600;
+                    if (k <= 0 || a.paused) { a.pause(); clearInterval(iv); } else a.volume = v * k;
+                }, 40);
+            }, Math.max(0, max * 1000 - 600));
+        }
+        function volOf(s, ev) { return s.sound.master * (ev ? s.sound[ev].vol : 1); }
+
+        // Steady 1 kHz tone to set the level in OBS's mixer (Web Audio: OBS needs no click).
+        function playTone(s, sec) {
+            try {
+                audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                const o = audioCtx.createOscillator(), g = audioCtx.createGain(), t = audioCtx.currentTime;
+                o.frequency.value = 1000;
+                g.gain.setValueAtTime(0, t);
+                g.gain.linearRampToValueAtTime(.5 * s.sound.master, t + .05);
+                g.gain.setValueAtTime(.5 * s.sound.master, t + sec - .05);
+                g.gain.linearRampToValueAtTime(0, t + sec);
+                o.connect(g); g.connect(audioCtx.destination);
+                o.start(t); o.stop(t + sec + .05);
+                toneNodes.push(o);
+                reportAudio(audioCtx.state === 'running' ? 'ok' : 'blocked');
+            } catch (e) { /* ignore */ }
+        }
+        function stopSound() {
+            liveAudio.forEach((a) => a.pause()); liveAudio = [];
+            toneNodes.forEach((o) => { try { o.stop(); } catch (e) { } }); toneNodes = [];
+            testTimers.forEach(clearTimeout); testTimers = [];
+        }
+
+        // Every sound the state implies, with its exact instant. Keys are stable, so
+        // the same cue seen from two phases (e.g. the "zero" of a break, before and
+        // after it resolves to "ready") plays once.
+        function soundCues(s) {
+            const out = [], S = s.sound;
+            if (!S.enabled) return out;
+            const add = (key, at, ev, file, max) => out.push({ key, at, ev, file, max });
+            const countdown = (end) => {
+                [3, 2, 1].forEach((k) => add(`count|${end}|${k}`, end - k * 1000, 'breakEnd', SFX.countTick));
+                add(`count|${end}|0`, end, 'breakEnd', SFX.countZero);
+            };
+            const ph = s.phase;
+            if (ph === 'idle' && S.breakEnd.on && S.breakEnd.alsoIdle && s.target.epoch) countdown(s.target.epoch);
+            if (timed(s) && s.run.running) {
+                const end = s.run.since + phaseLenMs(s) - s.run.base;
+                if (ph === 'session') {
+                    const id = s.lineup[s.idx];
+                    if (S.warn.on && phaseLenMs(s) > S.warn.at * 1000 + 5000) add(`warn|${end}`, end - S.warn.at * 1000, 'warn', sfxFor(SFX.warn, id), SFX.warn.max);
+                    if (S.tick.on) for (let k = S.tick.from; k >= 1; k--) add(`tick|${end}|${k}`, end - k * 1000, 'tick', k === 1 ? SFX.tickLast : SFX.tick);
+                    if (S.done.on) add(`done|${end}`, end, 'done', sfxFor(SFX.done, id), SFX.done.max);
+                } else if (S.breakEnd.on) countdown(end);
+            }
+            if (ph === 'session' && S.start.on && s.gameStartAt) add(`start|${s.gameStartAt}`, s.gameStartAt, 'start', SFX.start);
+            if ((ph === 'break' || ph === 'finished') && s.lastDone && S.done.on) {
+                add(`done|${s.lastDone.at}`, s.lastDone.at, 'done', sfxFor(SFX.done, s.lineup[s.lastDone.idx]), SFX.done.max);
+            }
+            if (ph === 'ready' && S.breakEnd.on) add(`count|${s.phaseStart}|0`, s.phaseStart, 'breakEnd', SFX.countZero);
+            if (ph === 'finished' && S.finished.on) {
+                const base = s.lastDone ? s.lastDone.at : s.phaseStart;
+                add(`fin|${base}`, base + (S.done.on ? SFX.finishedDelay : 0), 'finished', SFX.finished, SFX.finishedMax);
+            }
+            return out;
+        }
+
+        const played = new Map();                  // cue key -> when it played
+        const scheduled = new Map();               // cue key -> timeout
+        let testTimers = [];
+        function soundTick(s, now) {
+            const wanted = new Set();
+            for (const c of soundCues(s)) {
+                if (played.has(c.key)) continue;
+                const dt = c.at - now;
+                // Too far ahead: later. Too old: it belongs to before a refresh/reopen.
+                if (dt > 1200 || dt < -1500) continue;
+                wanted.add(c.key);
+                if (scheduled.has(c.key)) continue;
+                // Scheduled to the millisecond, not to the next 200 ms tick: the
+                // countdown keeps an even rhythm.
+                scheduled.set(c.key, setTimeout(() => {
+                    scheduled.delete(c.key);
+                    played.set(c.key, Date.now());
+                    playFile(c.file, volOf(state, c.ev), c.max);
+                }, Math.max(0, dt)));
+            }
+            // A pause, a ±minute or a skip changes the instants: drop stale timers.
+            for (const [k, t] of scheduled) if (!wanted.has(k)) { clearTimeout(t); scheduled.delete(k); }
+            for (const [k, t] of played) if (now - t > 600000) played.delete(k);
+            runSoundTest(s, now);
+        }
+
+        // «Probar» from the panel travels through the state, so it plays HERE —
+        // in OBS — and can be levelled in OBS's mixer.
+        function runSoundTest(s, now) {
+            const T = s.soundTest;
+            if (!T || played.has('test|' + T.n) || now - T.at > 3000 || now < T.at - 1000) return;
+            played.set('test|' + T.n, now);
+            const at = (ms, fn) => testTimers.push(setTimeout(fn, ms));
+            const S = s.sound, g = T.game || s.lineup[s.idx] || 'gta3';
+            const tick = (ms, last) => at(ms, () => playFile(last ? SFX.tickLast : SFX.tick, volOf(state, 'tick')));
+            const count = (ms) => { [0, 1, 2].forEach((k) => at(ms + k * 1000, () => playFile(SFX.countTick, volOf(state, 'breakEnd')))); at(ms + 3000, () => playFile(SFX.countZero, volOf(state, 'breakEnd'))); };
+            switch (T.what) {
+                case 'stop': stopSound(); break;
+                case 'tone': playTone(s, 5); break;
+                case 'warn': playFile(sfxFor(SFX.warn, g), volOf(s, 'warn'), SFX.warn.max); break;
+                case 'tick': for (let k = 4; k >= 1; k--) tick((4 - k) * 1000, k === 1); break;
+                case 'done': playFile(sfxFor(SFX.done, g), volOf(s, 'done'), SFX.done.max); break;
+                case 'breakEnd': count(0); break;
+                case 'start': playFile(SFX.start, volOf(s, 'start')); break;
+                case 'finished': playFile(SFX.finished, volOf(s, 'finished'), SFX.finishedMax); break;
+                case 'seq': {                     // the end of an hour, compressed
+                    let t = 0;
+                    if (S.warn.on) { at(0, () => playFile(sfxFor(SFX.warn, g), volOf(state, 'warn'), SFX.warn.max)); t = 4000; }
+                    if (S.tick.on) { const n = Math.min(S.tick.from, 5); for (let k = n; k >= 1; k--) tick(t + (n - k) * 1000, k === 1); t += n * 1000; }
+                    if (S.done.on) { at(t, () => playFile(sfxFor(SFX.done, g), volOf(state, 'done'), SFX.done.max)); t += 8000; }
+                    if (S.breakEnd.on) { count(t); t += 4500; }
+                    if (S.start.on) at(t, () => playFile(SFX.start, volOf(state, 'start')));
+                    break;
+                }
+            }
         }
 
         /* ================================================================
@@ -1481,13 +1738,13 @@
                 if (s.phase === 'idle') {
                     if (!s.lineup.length) return false;
                     s.phase = 'session'; s.idx = 0; s.run = freshRun(true, now);
-                    s.phaseStart = now; s.startedAt = now; s.lastDone = null;
+                    s.phaseStart = now; s.startedAt = now; s.lastDone = null; s.gameStartAt = now;
                 } else if (timed(s)) {
                     const r = s.run;
                     if (r.running) { r.base = elapsedMs(s, now); r.running = false; r.since = 0; }
                     else { r.since = now; r.running = true; }
                 } else if (s.phase === 'ready') {
-                    s.phase = 'session'; s.run = freshRun(true, now); s.phaseStart = now;
+                    s.phase = 'session'; s.run = freshRun(true, now); s.phaseStart = now; s.gameStartAt = now;
                 } else return false;
             });
         }
@@ -1689,11 +1946,64 @@
             const ga = $('[data-game-asset]'); if (ga.textContent !== asset) ga.textContent = asset;
             renderPreview(s);
 
+            // sound
+            $$('[data-snd-vol]').forEach((el) => {
+                const k = el.dataset.sndVol, v = k === 'master' ? s.sound.master : s.sound[k].vol;
+                setVal(el, v);
+                const e = $(`[data-snd-echo="${k}"]`); const t = Math.round(v * 100) + '%';
+                if (e.textContent !== t) e.textContent = t;
+            });
+            if (!sndGame || !BY_ID[sndGame]) sndGame = s.lineup[s.idx] || s.lineup[0] || 'gta3';
+            const sgk = JSON.stringify([sndGame, s.lineup, s.games.titles]);
+            if (sgk !== lastSndKey) {
+                lastSndKey = sgk;
+                const ids = [...s.lineup, ...CATALOG.map((c) => c.id).filter((id) => !s.lineup.includes(id))];
+                $('[data-snd-games]').innerHTML = ids.map((id) => `<button data-snd-game="${id}" class="${id === sndGame ? 'on' : ''}">${esc(gTitle(s, id))}</button>`).join('');
+            }
+            syncSoundStatus(s);
+
             // texts
             $$('[data-text]').forEach((el) => setVal(el, s.texts[el.dataset.text]));
 
             if (onair) fitCanvas(stageCanvas, onair);
             tickHeartbeat();
+        }
+
+        let sndGame = null, lastSndKey = '', sndMissing = null, sndTotal = 0;
+
+        // Every file the sound design uses: probed once, so a missing one is
+        // reported in the panel instead of failing silently on stream.
+        function probeSounds(done) {
+            const files = [...new Set([
+                ...Object.values(SFX.warn.byGame), SFX.warn.fallback, SFX.tick, SFX.tickLast,
+                ...Object.values(SFX.done.byGame), SFX.done.fallback, SFX.countTick, SFX.countZero, SFX.start, SFX.finished,
+            ])];
+            const miss = []; let left = files.length; sndTotal = files.length;
+            files.forEach((f) => {
+                const a = new Audio(); a.preload = 'metadata';
+                const end = (ok) => { if (!ok) miss.push(f); if (--left === 0) { sndMissing = miss; done(); } };
+                a.onloadedmetadata = () => end(true); a.onerror = () => end(false);
+                a.src = encodeURI(SOUND_BASE + f);
+            });
+        }
+
+        function syncSoundStatus(s) {
+            let st = '', cls = 'hint';
+            if (!s.sound.enabled) { st = '🔇 silenciado'; cls = 'warn'; }
+            else if (VIEW === 'inline') { st = PLAYS_SOUND ? '🔊 suena por esta fuente' : '🔇 apagado aquí (?sound=off)'; cls = PLAYS_SOUND ? 'ok' : 'warn'; }
+            else {
+                let a = null; try { a = JSON.parse(localStorage.getItem(AUDIO_KEY) || 'null'); } catch (e) { }
+                if (!a) st = 'el display aún no ha reproducido nada';
+                else if (a.st === 'ok') { st = '🔊 el display reproduce'; cls = 'ok'; }
+                else { st = '⚠ el display no puede reproducir: haz clic en él (en OBS no pasa)'; cls = 'bad'; }
+            }
+            const el = $('[data-snd-status]');
+            if (el.textContent !== st) { el.textContent = st; el.className = 'hint ' + cls; }
+            let h = 'El sonido sale por el overlay (vista inline o ?panel=off), nunca por el panel suelto. En OBS: propiedades de la fuente → marca «Controlar el audio mediante OBS» y ajusta su volumen en el mezclador; «Tono de prueba» da un nivel constante para hacerlo con calma.';
+            if (sndMissing && sndMissing.length) h = `⚠ Faltan ${sndMissing.length} audios en ${SOUND_BASE}: ${sndMissing.join(', ')}. Esos momentos no sonarán (ver references/gta/SOURCES.md). ` + h;
+            else if (sndMissing) h = `✓ Los ${sndTotal} audios están en su sitio. ` + h;
+            const hh = $('[data-snd-hint]');
+            if (hh.textContent !== h) { hh.textContent = h; hh.className = 'hint' + (sndMissing && sndMissing.length ? ' warn' : ''); }
         }
 
         function markSeg(sel, val) { const g = $(sel); if (g) $$('button', g).forEach((b) => b.classList.toggle('on', b.dataset.val === String(val))); }
@@ -1867,6 +2177,22 @@
             $('[data-sw-game]').addEventListener('click', () => openColorModal({ kind: 'game', id: selGame }));
             $('[data-sw-neutral]').addEventListener('click', () => openColorModal({ kind: 'neutral' }));
 
+            // sound
+            $$('[data-snd-vol]').forEach((el) => el.addEventListener('input', () => {
+                const k = el.dataset.sndVol, v = parseFloat(el.value);
+                if (isNaN(v)) return;
+                if (k === 'master') state.sound.master = v; else state.sound[k].vol = v;
+                saveState();
+            }));
+            $$('[data-snd-test]').forEach((b) => b.addEventListener('click', () => {
+                state.soundTest = { what: b.dataset.sndTest, game: sndGame, at: Date.now(), n: Math.random().toString(36).slice(2) };
+                saveState();
+            }));
+            document.addEventListener('click', (e) => {
+                const b = e.target.closest('[data-snd-game]'); if (!b) return;
+                sndGame = b.dataset.sndGame; lastSndKey = ''; refresh();
+            });
+
             // texts
             $('[data-texts]').innerHTML = Object.entries(TEXT_LABELS).map(([k, lab]) =>
                 `<div class="row" style="margin-bottom:6px"><span class="lbl w" style="min-width:260px">${esc(lab)}</span><input type="text" data-text="${k}" style="flex:1 1 200px"></div>`).join('');
@@ -2005,6 +2331,7 @@
             preview = makeFrame($('[data-preview]'));
             wirePanel();
             probeIcons(() => { lastLineupKey = ''; refresh(); });
+            probeSounds(refresh);
             const fs = $('[data-font-status]');
             const pd = fontAvailable('Pricedown') || fontAvailable('Pricedown Bl');
             fs.innerHTML = pd ? '<span class="ok">✓ Pricedown instalada</span>' : '<span class="bad">⚠ Pricedown no está instalada: se verá Impact</span>';

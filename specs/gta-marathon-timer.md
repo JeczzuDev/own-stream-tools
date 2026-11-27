@@ -340,60 +340,59 @@ que dependen de OBS quedan para el ensayo.
 
 ---
 
-## 12. Sonido (propuesta en refinamiento · 2026-11-26)
+## 12. Sonido (implementado · 2026-11-26)
 
 Requisito añadido después de la v1: que la fuente de OBS tenga sonido propio, **solo lo justo**, y que el
-panel permita probarlo para ajustar el nivel en el mezclador de OBS.
+panel permita probarlo para ajustar el nivel en el mezclador de OBS. Las opciones se escucharon en
+[`references/gta/compare-sounds.html`](../references/gta/compare-sounds.html) (sintetizadas y originales de
+los juegos).
 
-### 12.1 Momentos con sonido
+### 12.1 Elegido
 
-Las variantes se escuchan y eligen en
-[`references/gta/compare-sounds.html`](../references/gta/compare-sounds.html) (3 por momento, con volumen
-relativo y una simulación de ≈20 s del final de una hora).
+Volumen general **50 %**; cada momento al **75 %**. Todos los sonidos son originales de los juegos
+(`references/gta/sounds/`, local, ver SOURCES.md).
 
-| Momento | Cuándo | Propuesta por defecto |
+| Momento | Cuándo | Sonido |
 |---|---|---|
-| Aviso | Una vez, X antes de que acabe la hora (1, 2 o 5 min) | Activado, 1 min |
-| Cuenta final | Un sonido por segundo en los últimos N s de la hora (3, 5 o 10); el último, distinto | Activado, 5 s |
-| Hora completada | Con el banner «¡HORA COMPLETADA!» | Activado |
-| Fin de la pausa | Los últimos segundos de la pausa (3-2-1) o un golpe al llegar a cero; opcionalmente también al llegar la hora de inicio | Activado |
-| Empieza un juego | Al pulsar «Iniciar» (también el primer juego) | Activado |
-| Maratón completada | Con «¡MARATÓN COMPLETADA!» | Activado |
+| Aviso | Apagado (si se activa: 1, 2 o 5 min antes del final de la hora) | El busca o el móvil del juego que se juega |
+| Cuenta final | Últimos **10 s** de la hora, uno por segundo | Clic del menú de IV; el último, el paquete oculto de VC |
+| Hora completada | Al acabar la hora, con el banner | **El «misión superada» del juego que termina** (LCS → III, VCS → VC, episodios y CTW → IV); VI y los 2D → el de San Andreas |
+| Fin de la pausa | Últimos 3 s de la pausa + cero; **también al llegar la hora de inicio** | 3-2-1 con el clic de IV y el cambio de personaje de V a cero |
+| Empieza un juego | Al pulsar «Iniciar» (también el primero) | «Ah shit, here we go again» (CJ) |
+| Maratón completada | 7 s después del «misión superada» del último juego | Tema de GTA IV, 12 s con fundido |
 
-Con la pausa de emergencia activa no suena nada de la cuenta (el tiempo está parado).
+Con la pausa de emergencia o el sonido silenciado no suena nada.
 
 ### 12.2 Cómo funciona
 
-- **Dos fuentes posibles por momento**, a elegir en el comparador:
-  - **Sintetizados** con Web Audio: sin archivos, sin red, inventados.
-  - **De los juegos** (pedido el 2026-11-26): audio original descargado de webs de fans, local y fuera del
-    repo (`references/gta/sounds/`, ver SOURCES.md). Se reproducen con `<audio>` (en `file://` un
-    `MediaElementSource` de Web Audio sale mudo por CORS), con recorte y fundido para las pistas largas.
-  - **Modo «Automático»** para el aviso y la hora completada: suena el del juego que se está jugando (el
-    «misión superada» de III tras III, el de VC tras VC…; LCS → III, VCS → VC, episodios → IV). Los juegos
-    sin sonido propio (VI, los 2D) usan el sintetizado elegido.
-  - **Riesgo en directo:** las melodías de Rockstar pueden provocar avisos de copyright en Twitch o
-    Content ID en YouTube; los efectos cortos mucho menos.
 - **Solo suena el overlay que está en OBS** (vista inline o `?panel=off`), nunca el panel suelto
-  (`?control=1`): si sonaran los dos, se oiría doble o fuera del mezclador de OBS.
-- **«Probar» desde el panel** manda la orden al overlay por el mismo canal que el resto del estado, así
-  que el sonido de prueba sale **por la fuente de OBS** y se ajusta en su mezclador. En la vista inline es
-  el mismo documento.
-- **Sin repeticiones**: cada sonido se dispara solo si su instante cayó en el último segundo y medio, y
-  se recuerda cuál sonó. Refrescar la fuente o reabrir OBS no repite sonidos viejos.
-- **OBS**: en la Browser Source hay que marcar **«Controlar el audio mediante OBS»**; aparece entonces como
-  una fuente más en el mezclador (volumen, silencio, monitorización). OBS permite reproducir audio sin
-  clic previo; en un navegador normal, el panel avisa de que hay que hacer un clic para activar el sonido.
+  (`?control=1`), para no oírse doble ni fuera del mezclador. `?sound=off` apaga el sonido de una copia
+  concreta (por ejemplo, una vista inline abierta en el navegador mientras OBS también la tiene).
+- **Cada sonido se deduce del estado resuelto con su instante exacto** (`soundCues`) y se programa al
+  milisegundo cuando falta menos de 1,2 s, así que la cuenta lleva un ritmo regular. Un sonido cuyo
+  instante pasó hace más de 1,5 s no se reproduce: refrescar la fuente o reabrir OBS **no repite** nada.
+  Pausar, sumar o restar minutos o saltar cancela lo que estaba programado.
+- **«Probar» viaja por el estado** (`soundTest`) y suena en el overlay, o sea, **por la fuente de OBS**.
+- Los archivos se reproducen con `<audio>` (en `file://` un `MediaElementSource` de Web Audio sale mudo
+  por CORS); el tono de prueba es Web Audio. En un navegador normal, el overlay necesita un clic antes de
+  poder sonar (en OBS no): el panel lo avisa con el estado que el display le reporta.
+- **OBS**: en la Browser Source hay que marcar **«Controlar el audio mediante OBS»**; aparece en el
+  mezclador como una fuente más.
+- **Riesgo en directo:** las melodías de Rockstar pueden provocar avisos de copyright en Twitch o
+  Content ID en los VOD de YouTube; los efectos cortos mucho menos.
 
 ### 12.3 Panel: sección «Sonido»
 
-- Silenciar todo y volumen general del overlay.
-- Por momento: activado/apagado, variante, volumen relativo y botón **▶ Probar**.
-- **▶ Probar secuencia** (el final de una hora comprimido) y **tono de prueba de 5 s** a volumen constante,
-  para fijar el nivel en el mezclador de OBS sin esperar a que suene algo.
+- Activado / silenciado y volumen general.
+- Por momento: sí/no, volumen, **▶ Probar** y sus opciones (antelación del aviso, segundos de la cuenta,
+  también a la hora de inicio).
+- «Probar como»: el juego con el que se prueban el aviso y la hora completada.
+- **▶ Simular final de una hora**, **▶ Tono de prueba (5 s)** a nivel constante y **■ Parar**.
+- Diagnóstico: si falta algún audio, y si el display puede reproducir.
 
-### 12.4 Preguntas abiertas
+### 12.4 Verificación
 
-1. Elegir variante, volumen y opciones de cada momento en `compare-sounds.html`.
-2. ~~¿Archivos de audio propios?~~ Sustituido: hay variantes con sonidos originales de los juegos.
-3. ¿Aviso también antes de que acabe la **pausa** (p. ej. 1 min), para volver a tiempo?
+`node tools/test-gta-marathon-sound.mjs`: 3-2-1 a la hora de inicio, CJ al iniciar, 9 clics + paquete +
+«misión superada» del juego al acabar la hora, nada al refrescar en la pausa, 3-2-1 una sola vez al final
+de la pausa, silencio en pausa y silenciado, tema de IV al terminar, y «Probar» desde el dock suena en el
+display y nunca en el dock.

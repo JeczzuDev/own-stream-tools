@@ -90,6 +90,7 @@
             (los «misión superada» y los temas) pueden provocar avisos de copyright en Twitch o reclamaciones de
             Content ID en los VOD de YouTube; los efectos cortos (busca, menú, móvil) dan mucho menos problema.
         </p>
+        <p class="notice" data-diag>Comprobando los audios de los juegos…</p>
         <div id="events"></div>
         <section id="summary">
             <div class="row" style="justify-content:space-between"><span>Tus elecciones</span><span><button data-copy>Copiar</button> <button data-reset>Restablecer</button></span></div>
@@ -268,7 +269,8 @@
             const a = new Audio(encodeURI(src));
             const vol = Math.max(0, Math.min(1, ui.master * ui.ev[id].vol));
             a.volume = vol;
-            a.play().catch(() => { });
+            a.onerror = () => toast('✗ No se pudo cargar ' + src + ' (' + location.protocol + '). ¿Está la carpeta sounds/ junto a esta página?', true);
+            a.play().then(() => toast('♪ ' + src.replace(S, ''))).catch((e) => toast('✗ El navegador no dejó reproducir ' + src.replace(S, '') + ': ' + e.name + ' — ' + e.message, true));
             liveAudio.push(a);
             if (max) setTimeout(() => {                 // fade out over 0.6 s, then stop
                 const t0 = Date.now();
@@ -406,6 +408,32 @@
             if (e.target.hasAttribute('data-master')) { ui.master = +e.target.value; if (MASTER) MASTER.gain.value = ui.master; save(); summary(); }
         });
         render();
+
+        /* ---- diagnostics: are the game files reachable from here? -------- */
+        let toastTimer = null;
+        function toast(msg, bad) {
+            let t = document.querySelector('[data-toast]');
+            if (!t) { t = document.createElement('div'); t.dataset.toast = '1'; t.style.cssText = 'position:fixed;left:50%;bottom:18px;transform:translateX(-50%);padding:10px 16px;border-radius:10px;font-size:13px;z-index:20;max-width:90vw'; document.body.appendChild(t); }
+            t.textContent = msg; t.style.background = bad ? '#5a1d1d' : '#1d5c3a'; t.style.border = '1px solid ' + (bad ? '#c23b32' : '#2e9b5e'); t.style.display = 'block';
+            clearTimeout(toastTimer); toastTimer = setTimeout(() => (t.style.display = 'none'), bad ? 9000 : 2500);
+        }
+        (function probe() {
+            const files = [...new Set(Object.values(GAME_SFX).flat().flatMap((v) => [v.src, v.last, ...Object.values(v.auto || {}).map((f) => S + f)]).filter(Boolean))];
+            let ok = 0, bad = [], left = files.length;
+            files.forEach((f) => {
+                const a = new Audio(); a.preload = 'metadata';
+                const done = (good) => { if (good) ok++; else bad.push(f.replace(S, '')); if (--left === 0) report(); };
+                a.onloadedmetadata = () => done(true); a.onerror = () => done(false);
+                a.src = encodeURI(f);
+            });
+            function report() {
+                const d = document.querySelector('[data-diag]');
+                d.innerHTML = bad.length
+                    ? '<b>✗ No se pueden cargar ' + bad.length + ' de ' + files.length + ' audios de los juegos.</b> Se abrió como <code>' + location.protocol + '//</code> en ' + esc(navigator.userAgent.match(/(Edg|Chrome|Firefox|Code)\/[\d.]+/g)?.join(' ') || 'este navegador') + '. Abre la página con doble clic en Chrome o Edge (la vista previa de VS Code no deja leer archivos locales) y comprueba que existe la carpeta <code>sounds/</code> junto a ella.'
+                    : '<b>✓ Los ' + files.length + ' audios de los juegos están disponibles.</b> Si aun así no oyes nada, revisa el volumen de Windows para este navegador (Mezclador de volumen).';
+            }
+        })();
+        function esc(x) { return String(x).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])); }
     </script>
 </body>
 

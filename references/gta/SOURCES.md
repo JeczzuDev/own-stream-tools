@@ -144,3 +144,41 @@ monta sobre «auto».
 `compare-layout.html` (doble clic) muestra «grand theft auto» en Pricedown con la sombra del color de cada
 juego, el icono y el timer, en un fotograma 1920×1080 a escala. Necesita `icons/` generados y Pricedown
 instalada.
+
+## Sonidos de los juegos
+
+Audio de Rockstar descargado de webs de fans (myinstants, gta.wiki) para el comparador
+`compare-sounds.html`. Se queda en local (`sounds/`, ignorado por git). En directo, las melodías
+(«misión superada», temas) pueden provocar avisos de copyright en Twitch o Content ID en los VOD de
+YouTube; los efectos cortos (busca, menú, móvil) son mucho menos problemáticos.
+
+| Archivo | Duración | Título en el origen | Origen |
+|---|---|---|---|
+| `sounds/warn-gta3-pager.mp3` | 4.25 s | Rockstar Pager - Grand Theft Auto III | [myinstants](https://www.myinstants.com/en/search/?name=Rockstar%20Pager%20-%20Grand%20Theft%20Auto%20III) |
+| `sounds/warn-vc-pager.ogg` | 4.23 s | Pager (GTA Vice City) | [gta.wiki](https://gta.wiki/w/File:Pager-GTAVC-Sound.ogg) |
+| `sounds/warn-gta4-pager.mp3` | 10.1 s | Pager GTA IV Ringtone | [myinstants](https://www.myinstants.com/en/search/?name=Pager%20GTA%20IV%20Ringtone) |
+| `sounds/warn-gta5-notification.mp3` | 1.5 s | Gta v notification | [myinstants](https://www.myinstants.com/en/search/?name=Gta%20v%20notification) |
+| `sounds/warn-gta5-franklin.mp3` | 2.36 s | Franklin Notification - GTA V | [myinstants](https://www.myinstants.com/en/search/?name=Franklin%20Notification%20-%20GTA%20V) |
+| `sounds/warn-gtao-text.mp3` | 1.7 s | gta online text | [myinstants](https://www.myinstants.com/en/search/?name=gta%20online%20text) |
+| `sounds/tick-gta4-menu.mp3` | 0.85 s | GTA IV menu button | [myinstants](https://www.myinstants.com/en/search/?name=GTA%20IV%20menu%20button) |
+| `sounds/tick-sa-menu.mp3` | 0.37 s | GTA SA menu | [myinstants](https://www.myinstants.com/en/search/?name=GTA%20SA%20menu) |
+| `sounds/tick-sa-menu2.mp3` | 1.33 s | GTA San Andreas Menu Sound | [myinstants](https://www.myinstants.com/en/search/?name=GTA%20San%20Andreas%20Menu%20Sound) |
+| `sounds/tick-gta-pickup.mp3` | 2.81 s | gta pick up | [myinstants](https://www.myinstants.com/en/search/?name=gta%20pick%20up) |
+| `sounds/tick-vc-hidden-package.wav` | 0.89 s | Hidden Package pickup (GTA Vice City) | [gta.wiki](https://gta.wiki/w/File:HiddenPackage-GTAVC-PickupSound.wav) |
+| `sounds/done-gta3.mp3` | 11.34 s | GTA 3 mission passed | [myinstants](https://www.myinstants.com/en/search/?name=GTA%203%20mission%20passed) |
+| `sounds/done-gta3-miscom.mp3` | 13.69 s | GTA 3 Miscom | [myinstants](https://www.myinstants.com/en/search/?name=GTA%203%20Miscom) |
+| `sounds/done-vc.mp3` | 5.15 s | GTA Vice City Mission Passed | [myinstants](https://www.myinstants.com/en/search/?name=GTA%20Vice%20City%20Mission%20Passed) |
+| `sounds/done-vc-miscom.mp3` | 9.22 s | GTA VC Miscom | [myinstants](https://www.myinstants.com/en/search/?name=GTA%20VC%20Miscom) |
+| `sounds/done-sa.mp3` | 7.47 s | GTA SA Mission Passed | [myinstants](https://www.myinstants.com/en/search/?name=GTA%20SA%20Mission%20Passed) |
+| `sounds/done-gta4.mp3` | 5.41 s | GTA IV Mission Passed | [myinstants](https://www.myinstants.com/en/search/?name=GTA%20IV%20Mission%20Passed) |
+| `sounds/done-gta4-b.mp3` | 2.39 s | Mission Complete GTA IV | [myinstants](https://www.myinstants.com/en/search/?name=Mission%20Complete%20GTA%20IV) |
+| `sounds/done-gta5.mp3` | 4.73 s | GTA V Mission Passed | [myinstants](https://www.myinstants.com/en/search/?name=GTA%20V%20Mission%20Passed) |
+| `sounds/done-gta5-b.mp3` | 6.43 s | Gta 5 mission passed | [myinstants](https://www.myinstants.com/en/search/?name=Gta%205%20mission%20passed) |
+| `sounds/ready-cj-here-we-go.mp3` | 3.11 s | Ah shit, here we go again. - CJ | [myinstants](https://www.myinstants.com/en/search/?name=Ah%20shit%2C%20here%20we%20go%20again.%20-%20CJ) |
+| `sounds/ready-gta5-switch.mp3` | 2.14 s | GTA V Urgent Character Switch | [myinstants](https://www.myinstants.com/en/search/?name=GTA%20V%20Urgent%20Character%20Switch) |
+| `sounds/start-sa-respect.mp3` | 10.03 s | Respect +++ | [myinstants](https://www.myinstants.com/en/search/?name=Respect%20%2B%2B%2B) |
+| `sounds/start-sa-synth.mp3` | 52.09 s | GTA SA intro synth lead | [myinstants](https://www.myinstants.com/en/search/?name=GTA%20SA%20intro%20synth%20lead) |
+| `sounds/start-gta4-loading.mp3` | 17.63 s | Gta IV Loading Screen | [myinstants](https://www.myinstants.com/en/search/?name=Gta%20IV%20Loading%20Screen) |
+| `sounds/fin-sa-theme.mp3` | 36.5 s | GTA San Andreas - Theme Song (Marimba Ringtone) | [myinstants](https://www.myinstants.com/en/search/?name=GTA%20San%20Andreas%20-%20Theme%20Song%20(Marimba%20Ringtone)) |
+| `sounds/fin-gta4-theme.mp3` | 25.01 s | GTA IV theme | [myinstants](https://www.myinstants.com/en/search/?name=GTA%20IV%20theme) |
+| `sounds/fin-sa-mission-theme.mp3` | 9.31 s | GTA SA Mission Passed Theme | [myinstants](https://www.myinstants.com/en/search/?name=GTA%20SA%20Mission%20Passed%20Theme) |

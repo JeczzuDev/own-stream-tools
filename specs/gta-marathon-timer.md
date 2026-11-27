@@ -364,8 +364,16 @@ Con la pausa de emergencia activa no suena nada de la cuenta (el tiempo está pa
 
 ### 12.2 Cómo funciona
 
-- **Sintetizado con Web Audio**: sin archivos, sin red, sonidos inventados (no copiados de los juegos).
-  Opcional, si se decide: un archivo de audio propio por momento (local, fuera del repo).
+- **Dos fuentes posibles por momento**, a elegir en el comparador:
+  - **Sintetizados** con Web Audio: sin archivos, sin red, inventados.
+  - **De los juegos** (pedido el 2026-11-26): audio original descargado de webs de fans, local y fuera del
+    repo (`references/gta/sounds/`, ver SOURCES.md). Se reproducen con `<audio>` (en `file://` un
+    `MediaElementSource` de Web Audio sale mudo por CORS), con recorte y fundido para las pistas largas.
+  - **Modo «Automático»** para el aviso y la hora completada: suena el del juego que se está jugando (el
+    «misión superada» de III tras III, el de VC tras VC…; LCS → III, VCS → VC, episodios → IV). Los juegos
+    sin sonido propio (VI, los 2D) usan el sintetizado elegido.
+  - **Riesgo en directo:** las melodías de Rockstar pueden provocar avisos de copyright en Twitch o
+    Content ID en YouTube; los efectos cortos mucho menos.
 - **Solo suena el overlay que está en OBS** (vista inline o `?panel=off`), nunca el panel suelto
   (`?control=1`): si sonaran los dos, se oiría doble o fuera del mezclador de OBS.
 - **«Probar» desde el panel** manda la orden al overlay por el mismo canal que el resto del estado, así
@@ -387,5 +395,5 @@ Con la pausa de emergencia activa no suena nada de la cuenta (el tiempo está pa
 ### 12.4 Preguntas abiertas
 
 1. Elegir variante, volumen y opciones de cada momento en `compare-sounds.html`.
-2. ¿Archivos de audio propios por momento, además de los sintetizados?
+2. ~~¿Archivos de audio propios?~~ Sustituido: hay variantes con sonidos originales de los juegos.
 3. ¿Aviso también antes de que acabe la **pausa** (p. ej. 1 min), para volver a tiempo?

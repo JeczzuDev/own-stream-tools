@@ -60,6 +60,9 @@
         .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--mute); }
         input[type=range] { accent-color: #5b6bff; width: 160px; }
 
+        .grp { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: #6f78a3; margin-top: 2px; }
+        .tag { font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 999px; border: 1px solid #b98cff; color: #d4bcff; margin-left: 4px; }
+        .notice { background: #2a2110; border: 1px solid #6b5420; color: #f3d99a; border-radius: 10px; padding: 10px 12px; font-size: 13px; max-width: 900px; }
         #summary { margin-top: 28px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
         #summary textarea { width: 100%; min-height: 200px; background: #0b0c14; color: var(--ink); border: 1px solid var(--line); border-radius: 8px; font: 12px/1.5 Consolas, monospace; padding: 10px; }
     </style>
@@ -69,7 +72,7 @@
     <header>
         <h1>Sonidos · Maratón Saga GTA</h1>
         <div class="row">Volumen general <input type="range" min="0" max="1" step="0.01" data-master></div>
-        <button class="play" data-sequence>▶ Simular final de una hora (≈20 s)</button>
+        <button class="play" data-sequence>▶ Simular final de una hora (≈25 s)</button>
         <button data-stop>■ Parar</button>
     </header>
 
@@ -78,8 +81,14 @@
             Para cada momento hay <b>tres variantes</b>: pulsa ▶ para oírla y haz clic en la tarjeta para elegirla.
             Puedes <b>apagar</b> los momentos que no quieras y fijar el volumen de cada uno respecto a los demás
             (el volumen final lo ajustarás en el mezclador de OBS). «Simular final de una hora» reproduce, en
-            unos 20 segundos y con tus elecciones, lo que se oiría desde el aviso hasta que empieza el siguiente
+            unos 25 segundos y con tus elecciones, lo que se oiría desde el aviso hasta que empieza el siguiente
             juego. Al final tienes el resumen para pegármelo.
+        </p>
+        <p class="notice">
+            <b>Sonidos «De los juegos»:</b> son audio de Rockstar descargado de webs de fans (myinstants, gta.wiki;
+            lista en <code>SOURCES.md</code>), así que se quedan en local y no van al repo. En directo, las melodías
+            (los «misión superada» y los temas) pueden provocar avisos de copyright en Twitch o reclamaciones de
+            Content ID en los VOD de YouTube; los efectos cortos (busca, menú, móvil) dan mucho menos problema.
         </p>
         <div id="events"></div>
         <section id="summary">
@@ -188,6 +197,99 @@
             ],
         };
 
+        /* ---- sounds taken from the games ---------------------------------
+           Files in sounds/ (downloaded, local only — see SOURCES.md). `last` is
+           the sound for the final tick / zero; `max` cuts long clips (with a
+           fade); `auto` picks the file of the game being played, falling back
+           to synthesized variant `fallback` for games without one. */
+        const S = 'sounds/';
+        const GAME_SFX = {
+            warn: [
+                { nm: 'Busca', game: 'GTA III', ds: 'El busca de Rockstar', src: S + 'warn-gta3-pager.mp3' },
+                { nm: 'Busca', game: 'Vice City', ds: 'El busca de Tommy', src: S + 'warn-vc-pager.ogg' },
+                { nm: 'Busca', game: 'GTA IV', ds: 'Tono de busca del móvil (recortado a 4 s)', src: S + 'warn-gta4-pager.mp3', max: 4 },
+                { nm: 'Notificación del móvil', game: 'GTA V', ds: 'El aviso de mensaje', src: S + 'warn-gta5-notification.mp3' },
+                { nm: 'Notificación de Franklin', game: 'GTA V', ds: 'El aviso del móvil de Franklin', src: S + 'warn-gta5-franklin.mp3' },
+                { nm: 'Mensaje de texto', game: 'GTA Online', ds: 'El aviso de mensaje de Online', src: S + 'warn-gtao-text.mp3' },
+                {
+                    nm: 'Automático', game: 'Según el juego', max: 4, fallback: 1,
+                    ds: 'III/LCS: busca de III · VC/VCS: busca de VC · IV y episodios: busca de IV · V: móvil · VI: mensaje de Online · SA y el resto: el «Busca» sintetizado',
+                    auto: { gta3: 'warn-gta3-pager.mp3', lcs: 'warn-gta3-pager.mp3', vc: 'warn-vc-pager.ogg', vcs: 'warn-vc-pager.ogg', gta4: 'warn-gta4-pager.mp3', tlad: 'warn-gta4-pager.mp3', tbogt: 'warn-gta4-pager.mp3', gta5: 'warn-gta5-notification.mp3', gta6: 'warn-gtao-text.mp3' },
+                },
+            ],
+            tick: [
+                { nm: 'Menú + paquete oculto', game: 'GTA IV · VC', ds: 'Clic del menú de IV; el último, el paquete oculto de Vice City', src: S + 'tick-gta4-menu.mp3', last: S + 'tick-vc-hidden-package.wav' },
+                { nm: 'Menú', game: 'San Andreas', ds: 'Clic del menú de SA; el último, la selección', src: S + 'tick-sa-menu.mp3', last: S + 'tick-sa-menu2.mp3' },
+                { nm: 'Menú + recoger', game: 'San Andreas · GTA', ds: 'Clic del menú de SA; el último, recoger un objeto', src: S + 'tick-sa-menu.mp3', last: S + 'tick-gta-pickup.mp3' },
+            ],
+            done: [
+                { nm: 'Misión superada', game: 'GTA III', ds: 'Recortado a 8 s', src: S + 'done-gta3.mp3', max: 8 },
+                { nm: 'Misión superada (miscom)', game: 'GTA III', ds: 'El archivo «miscom» del juego, recortado a 8 s', src: S + 'done-gta3-miscom.mp3', max: 8 },
+                { nm: 'Misión superada', game: 'Vice City', ds: '5 s', src: S + 'done-vc.mp3' },
+                { nm: 'Misión superada (miscom)', game: 'Vice City', ds: 'El archivo «miscom» del juego', src: S + 'done-vc-miscom.mp3' },
+                { nm: 'Misión superada', game: 'San Andreas', ds: 'El «Mission Passed! Respect +»', src: S + 'done-sa.mp3' },
+                { nm: 'Misión superada', game: 'GTA IV', ds: '5 s', src: S + 'done-gta4.mp3' },
+                { nm: 'Misión superada (corta)', game: 'GTA IV', ds: '2 s', src: S + 'done-gta4-b.mp3' },
+                { nm: 'Misión superada', game: 'GTA V', ds: '5 s', src: S + 'done-gta5.mp3' },
+                { nm: 'Misión superada (otra versión)', game: 'GTA V', ds: '6 s', src: S + 'done-gta5-b.mp3' },
+                {
+                    nm: 'Automático', game: 'Según el juego', max: 8, fallback: 0,
+                    ds: 'Suena el «misión superada» del juego que acaba de terminar (LCS → III, VCS → VC, episodios de IV → IV). VI y los juegos 2D: la «Fanfarria» sintetizada',
+                    auto: { gta3: 'done-gta3.mp3', lcs: 'done-gta3.mp3', vc: 'done-vc.mp3', vcs: 'done-vc.mp3', sa: 'done-sa.mp3', gta4: 'done-gta4.mp3', tlad: 'done-gta4.mp3', tbogt: 'done-gta4.mp3', ctw: 'done-gta4.mp3', gta5: 'done-gta5.mp3' },
+                },
+            ],
+            breakEnd: [
+                { nm: '«Ah shit, here we go again»', game: 'San Andreas', ds: 'CJ, al llegar a cero', src: S + 'ready-cj-here-we-go.mp3' },
+                { nm: 'Cambio de personaje', game: 'GTA V', ds: 'El «whoosh» al cambiar de protagonista, al llegar a cero', src: S + 'ready-gta5-switch.mp3' },
+                { nm: '3-2-1 + cambio de personaje', game: 'GTA IV · V', ds: 'Clic del menú de IV en los últimos 3 s y el cambio de personaje de V a cero', count: true, src: S + 'tick-gta4-menu.mp3', last: S + 'ready-gta5-switch.mp3' },
+            ],
+            start: [
+                { nm: 'Cambio de personaje', game: 'GTA V', ds: 'El «whoosh» al cambiar de protagonista', src: S + 'ready-gta5-switch.mp3' },
+                { nm: '«Ah shit, here we go again»', game: 'San Andreas', ds: 'CJ', src: S + 'ready-cj-here-we-go.mp3' },
+                { nm: '«Respect +++»', game: 'San Andreas', ds: 'Apertura (así lo titula la web de origen), recortada a 5 s', src: S + 'start-sa-respect.mp3', max: 5 },
+                { nm: 'Intro del sintetizador', game: 'San Andreas', ds: 'Recortada a 6 s', src: S + 'start-sa-synth.mp3', max: 6 },
+                { nm: 'Pantalla de carga', game: 'GTA IV', ds: 'Recortada a 6 s', src: S + 'start-gta4-loading.mp3', max: 6 },
+            ],
+            finished: [
+                { nm: 'Tema principal', game: 'San Andreas', ds: 'Versión marimba, recortada a 12 s', src: S + 'fin-sa-theme.mp3', max: 12 },
+                { nm: 'Tema principal', game: 'GTA IV', ds: 'Recortado a 12 s', src: S + 'fin-gta4-theme.mp3', max: 12 },
+                { nm: 'Misión superada (versión larga)', game: 'San Andreas', ds: '9 s', src: S + 'fin-sa-mission-theme.mp3' },
+                { nm: 'Misión superada (otra versión)', game: 'GTA V', ds: '6 s', src: S + 'done-gta5-b.mp3' },
+            ],
+        };
+        for (const id in GAME_SFX) SOUNDS[id].push(...GAME_SFX[id]);
+
+        const AUTO_GAMES = [['gta3', 'III'], ['vc', 'VC'], ['sa', 'SA'], ['gta4', 'IV'], ['gta5', 'V'], ['gta6', 'VI']];
+
+        // Plain <audio>: on file:// a MediaElementSource would be CORS-tainted
+        // (silent), so volume goes through element.volume (max 1).
+        let liveAudio = [];
+        function playFile(id, src, max) {
+            const a = new Audio(encodeURI(src));
+            const vol = Math.max(0, Math.min(1, ui.master * ui.ev[id].vol));
+            a.volume = vol;
+            a.play().catch(() => { });
+            liveAudio.push(a);
+            if (max) setTimeout(() => {                 // fade out over 0.6 s, then stop
+                const t0 = Date.now();
+                const iv = setInterval(() => {
+                    const k = 1 - (Date.now() - t0) / 600;
+                    if (k <= 0) { a.pause(); clearInterval(iv); } else a.volume = vol * k;
+                }, 40);
+            }, Math.max(0, max * 1000 - 600));
+        }
+
+        // One sound of one variant, whatever it is made of.
+        function fire(id, v, last) {
+            if (v.auto) {
+                const f = v.auto[ui.autoGame];
+                if (f) return playFile(id, S + f, v.max);
+                return SOUNDS[id][v.fallback].fn(outFor(id), last);
+            }
+            if (v.src) return playFile(id, last && v.last ? v.last : v.src, v.max);
+            return v.fn(outFor(id), last);
+        }
+
         const EVENTS = [
             { id: 'warn', title: 'Aviso antes de que acabe la hora', when: 'Un solo aviso, mientras juegas, para que sepas que queda poco.', opt: { key: 'warnAt', label: 'Antes del final', vals: [['60', '1 min'], ['120', '2 min'], ['300', '5 min']] } },
             { id: 'tick', title: 'Cuenta final de la hora', when: 'Un sonido por segundo en los últimos segundos; el último, distinto.', opt: { key: 'tickFrom', label: 'Últimos', vals: [['3', '3 s'], ['5', '5 s'], ['10', '10 s']] } },
@@ -201,11 +303,11 @@
            UI state (only in this browser)
            ================================================================ */
         const KEY = 'gta_sound_compare_v1';
-        const DEF = { master: .8, ev: {} };
+        const DEF = { master: .8, autoGame: 'gta3', ev: {} };
         EVENTS.forEach((e) => { DEF.ev[e.id] = { on: true, pick: 0, vol: 1 }; if (e.opt) DEF.ev[e.id][e.opt.key] = e.opt.vals[0][0]; });
         DEF.ev.tick.on = true; DEF.ev.tick.tickFrom = '5';
         let ui = JSON.parse(JSON.stringify(DEF));
-        try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s) { ui.master = s.master ?? ui.master; for (const k in ui.ev) Object.assign(ui.ev[k], s.ev?.[k] || {}); } } catch (e) { }
+        try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s) { ui.master = s.master ?? ui.master; ui.autoGame = s.autoGame || ui.autoGame; for (const k in ui.ev) Object.assign(ui.ev[k], s.ev?.[k] || {}); } } catch (e) { }
         const save = () => { try { localStorage.setItem(KEY, JSON.stringify(ui)); } catch (e) { } };
 
         function outFor(id) {
@@ -213,20 +315,24 @@
         }
         // Play one variant; "count" variants and the tick play their short sequence.
         function play(id, i, opts = {}) {
-            const v = SOUNDS[id][i], o = outFor(id);
+            const v = SOUNDS[id][i];
             if (id === 'tick' && !opts.single) {
                 const n = Math.min(+ui.ev.tick.tickFrom, 5);   // preview: at most 5 ticks
-                for (let k = n; k >= 1; k--) setTimeout(() => v.fn(outFor(id), k === 1), (n - k) * 1000);
+                for (let k = n; k >= 1; k--) at((n - k) * 1000, () => fire(id, v, k === 1));
                 return;
             }
             if (v.count && !opts.single) {
-                [3, 2, 1, 0].forEach((k, j) => setTimeout(() => v.fn(outFor(id), k === 0), j * 1000));
+                [3, 2, 1, 0].forEach((k, j) => at(j * 1000, () => fire(id, v, k === 0)));
                 return;
             }
-            v.fn(o, !!opts.last);
+            fire(id, v, !!opts.last);
         }
 
-        function stopAll() { live.forEach((n) => { try { n.stop(); } catch (e) { } }); live = []; timers.forEach(clearTimeout); timers = []; }
+        function stopAll() {
+            live.forEach((n) => { try { n.stop(); } catch (e) { } }); live = [];
+            liveAudio.forEach((a) => a.pause()); liveAudio = [];
+            timers.forEach(clearTimeout); timers = [];
+        }
         let timers = [];
         const at = (ms, fn) => timers.push(setTimeout(fn, ms));
 
@@ -238,14 +344,14 @@
             if (E.warn.on) { at(t, () => play('warn', E.warn.pick)); t += 3000; }
             if (E.tick.on) {
                 const n = Math.min(+E.tick.tickFrom, 10);
-                for (let k = n; k >= 1; k--) at(t + (n - k) * 1000, () => SOUNDS.tick[E.tick.pick].fn(outFor('tick'), k === 1));
+                for (let k = n; k >= 1; k--) at(t + (n - k) * 1000, () => fire('tick', SOUNDS.tick[E.tick.pick], k === 1));
                 t += n * 1000;
             } else t += 1000;
-            if (E.done.on) at(t, () => play('done', E.done.pick)); t += 4000;
+            if (E.done.on) { at(t, () => fire('done', SOUNDS.done[E.done.pick])); t += 1000 * Math.min(8, Math.max(4, SOUNDS.done[E.done.pick].max || 6)); }
             if (E.breakEnd.on) {
                 const v = SOUNDS.breakEnd[E.breakEnd.pick];
-                if (v.count) { [3, 2, 1, 0].forEach((k, j) => at(t + j * 1000, () => v.fn(outFor('breakEnd'), k === 0))); t += 5000; }
-                else { at(t, () => v.fn(outFor('breakEnd'))); t += 3000; }
+                if (v.count) { [3, 2, 1, 0].forEach((k, j) => at(t + j * 1000, () => fire('breakEnd', v, k === 0))); t += 5000; }
+                else { at(t, () => fire('breakEnd', v)); t += 3500; }
             }
             if (E.start.on) at(t, () => play('start', E.start.pick));
         }
@@ -258,8 +364,12 @@
                     `Volumen <input type="range" min="0" max="1.5" step="0.05" value="${E.vol}" data-vol="${e.id}"></span></div>` +
                     `<div class="when">${e.when}</div>` +
                     (e.opt ? `<div class="row">${e.opt.label}: ${e.opt.vals.map(([v, l]) => `<button data-opt="${e.id}" data-key="${e.opt.key}" data-v="${v}" class="${E[e.opt.key] === v ? 'on' : ''}">${l}</button>`).join('')}</div>` : '') +
-                    `<div class="vars">${SOUNDS[e.id].map((s, i) => `<div class="var${E.pick === i ? ' picked' : ''}" data-pick="${e.id}" data-i="${i}">` +
-                        `<button class="play" data-play="${e.id}" data-i="${i}">▶</button><div><div class="nm">${s.nm}${E.pick === i ? ' ✔' : ''}</div><div class="ds">${s.ds}</div></div></div>`).join('')}</div></section>`;
+                    (SOUNDS[e.id].some((s) => s.auto) ? `<div class="row">Probar «Automático» como si fuera: ${AUTO_GAMES.map(([g, l]) => `<button data-auto="${g}" class="${ui.autoGame === g ? 'on' : ''}">${l}</button>`).join('')}</div>` : '') +
+                    ['Sintetizados', 'De los juegos'].map((grp, gi) => {
+                        const items = SOUNDS[e.id].map((s, i) => [s, i]).filter(([s]) => (gi === 0) === !s.game);
+                        return `<div class="grp">${grp}</div><div class="vars">${items.map(([s, i]) => `<div class="var${E.pick === i ? ' picked' : ''}" data-pick="${e.id}" data-i="${i}">` +
+                            `<button class="play" data-play="${e.id}" data-i="${i}">▶</button><div><div class="nm">${s.nm}${s.game ? ` <span class="tag">${s.game}</span>` : ''}${E.pick === i ? ' ✔' : ''}</div><div class="ds">${s.ds}</div></div></div>`).join('')}</div>`;
+                    }).join('') + `</section>`;
             }).join('');
             document.querySelector('[data-master]').value = ui.master;
             summary();
@@ -269,7 +379,8 @@
             const lines = [`Volumen general: ${Math.round(ui.master * 100)}%`, ''];
             EVENTS.forEach((e) => {
                 const E = ui.ev[e.id];
-                let l = `${e.title}: ${E.on ? SOUNDS[e.id][E.pick].nm : 'APAGADO'}`;
+                const v = SOUNDS[e.id][E.pick];
+                let l = `${e.title}: ${E.on ? v.nm + (v.game ? ` (${v.game})` : ' (sintetizado)') : 'APAGADO'}`;
                 if (E.on) { l += ` · vol ${Math.round(E.vol * 100)}%`; if (e.opt) l += ` · ${e.opt.label.toLowerCase()}: ${e.opt.vals.find(([v]) => v === E[e.opt.key])[1]}`; }
                 lines.push(l);
             });
@@ -279,7 +390,8 @@
         document.addEventListener('click', (e) => {
             const b = e.target.closest('button,[data-pick]'); if (!b) return;
             if (b.dataset.play) { e.stopPropagation(); play(b.dataset.play, +b.dataset.i); return; }
-            if (b.dataset.on) { ui.ev[b.dataset.on].on = !ui.ev[b.dataset.on].on; }
+            if (b.dataset.auto) { ui.autoGame = b.dataset.auto; }
+            else if (b.dataset.on) { ui.ev[b.dataset.on].on = !ui.ev[b.dataset.on].on; }
             else if (b.dataset.opt) { ui.ev[b.dataset.opt][b.dataset.key] = b.dataset.v; }
             else if (b.dataset.pick) { ui.ev[b.dataset.pick].pick = +b.dataset.i; play(b.dataset.pick, +b.dataset.i); }
             else if (b.hasAttribute('data-sequence')) { sequence(); return; }

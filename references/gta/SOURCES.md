@@ -182,3 +182,5 @@ YouTube; los efectos cortos (busca, menú, móvil) son mucho menos problemático
 | `sounds/fin-sa-theme.mp3` | 36.5 s | GTA San Andreas - Theme Song (Marimba Ringtone) | [myinstants](https://www.myinstants.com/en/search/?name=GTA%20San%20Andreas%20-%20Theme%20Song%20(Marimba%20Ringtone)) |
 | `sounds/fin-gta4-theme.mp3` | 25.01 s | GTA IV theme | [myinstants](https://www.myinstants.com/en/search/?name=GTA%20IV%20theme) |
 | `sounds/fin-sa-mission-theme.mp3` | 9.31 s | GTA SA Mission Passed Theme | [myinstants](https://www.myinstants.com/en/search/?name=GTA%20SA%20Mission%20Passed%20Theme) |
+| `sounds/done-lcs.mp3` | 5.45 s | GTA LCS mission passed theme | aportado por el usuario (2026-11-26) |
+| `sounds/done-vcs.mp3` | 5.02 s | Grand Theft Auto Vice City Stories Mission Passed! | aportado por el usuario (2026-11-26) |

@@ -356,7 +356,7 @@ Volumen general **50 %**; cada momento al **75 %**. Todos los sonidos son origin
 |---|---|---|
 | Aviso | Apagado (si se activa: 1, 2 o 5 min antes del final de la hora) | El busca o el móvil del juego que se juega |
 | Cuenta final | Últimos **10 s** de la hora, uno por segundo | Clic del menú de IV; el último, el paquete oculto de VC |
-| Hora completada | Al acabar la hora, con el banner | **El «misión superada» del juego que termina** (LCS → III, VCS → VC, episodios y CTW → IV); VI y los 2D → el de San Andreas |
+| Hora completada | Al acabar la hora, con el banner | **El «misión superada» del juego que termina** (LCS y VCS con los suyos; episodios y CTW → IV); VI y los 2D → el de San Andreas |
 | Fin de la pausa | Últimos 3 s de la pausa + cero; **también al llegar la hora de inicio** | 3-2-1 con el clic de IV y el cambio de personaje de V a cero |
 | Empieza un juego | Al pulsar «Iniciar» (también el primero) | «Ah shit, here we go again» (CJ) |
 | Maratón completada | 7 s después del «misión superada» del último juego | Tema de GTA IV, 12 s con fundido |

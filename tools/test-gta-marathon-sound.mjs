@@ -86,6 +86,11 @@ ok((await log(disp)).join() === 'done-sa.mp3' && (await log(pan)).length === 0, 
 await clear(disp);
 await pan.click('[data-snd-game="gta6"]'); await pan.click('[data-snd-test="done"]'); await disp.waitForTimeout(1200);
 ok((await log(disp)).join() === 'done-sa.mp3', 'VI falls back to the SA jingle → ' + (await log(disp)).join(','));
+for (const [g, f] of [['lcs', 'done-lcs.mp3'], ['vcs', 'done-vcs.mp3']]) {
+    await clear(disp);
+    await pan.click(`[data-snd-game="${g}"]`); await pan.click('[data-snd-test="done"]'); await disp.waitForTimeout(1200);
+    ok((await log(disp)).join() === f, `${g.toUpperCase()} plays its own jingle → ` + (await log(disp)).join(','));
+}
 await clear(disp);
 await pan.click('[data-main]'); await disp.waitForTimeout(1500);
 { const D = await log(disp), P = await log(pan); ok(D.join() === 'ready-cj-here-we-go.mp3' && P.length === 0, 'start from the dock: CJ on the display, dock silent → disp=' + D.join(',') + ' dock=' + P.join(',')); }

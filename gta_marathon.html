@@ -1431,8 +1431,8 @@
             return size;
         }
 
-        function lineupHTML(s, chips, h) {
-            return `<div class="lineup" style="gap:${Math.round(h * .5)}px;margin-top:${Math.round(h * .35)}px">` +
+        function lineupHTML(s, chips, h, top = .35) {
+            return `<div class="lineup" style="gap:${Math.round(h * .5)}px;margin-top:${Math.round(h * top)}px">` +
                 chips.map((c) => `<div class="chip ${c.st}" style="--c:${gColor(s, c.id)}">` +
                     `<img src="${esc(ICON_BASE + c.id + '.png')}" alt="" style="height:${h}px;max-width:${h * 3.4}px" onerror="this.parentNode.classList.add('noimg')">` +
                     `<span class="chip-t">${esc(gTitle(s, c.id))}</span><span class="bar"></span><span class="check">✔</span></div>`).join('') +
@@ -1460,7 +1460,7 @@
             if (vm.big) h += `<div class="bigtext" style="font-size:${fitSize(vm.big, S.big, S.bigMax)}px;margin-top:${Math.round(S.gap * 2)}px">${esc(vm.big)}</div>`;
             if (vm.paused) h += `<div class="paused" style="font-size:${Math.round(S.label * .8)}px">${esc(s.texts.paused)}</div>`;
             if (vm.status) h += `<div class="status" style="font-size:${S.status}px;margin-top:${Math.round(S.gap * 1.5)}px">${esc(vm.status)}</div>`;
-            if (L === 'full' && S.chip && vm.lineup.length && vm.kind !== 'banner') h += lineupHTML(s, vm.lineup, S.chip);
+            if (L === 'full' && S.chip && vm.lineup.length && vm.kind !== 'banner') h += lineupHTML(s, vm.lineup, S.chip, vm.kind === 'hero' && vm.big ? 1.3 : .35);
             return h + '</div>';
         }
 
